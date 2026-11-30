@@ -1,0 +1,52 @@
+# Dependencies & Build
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+.gradle/
+**/.gradle/
+.kotlin/
+**/.kotlin/
+local.properties
+**/local.properties
+*.iml
+.idea/
+.cxx/
+captures/
+.externalNativeBuild/
+coverage/
+
+# Binaries & Signing Keys (keep Gradle wrapper JAR!)
+*.apk
+*.aab
+*.ap_
+*.jks
+*.keystore
+!android-app/gradle/wrapper/gradle-wrapper.jar
+
+# Environment, Secrets & Private Team Handoff
+.env
+.env.*
+!**/.env.example
+PRIVATE_TEAM_HANDOFF.md
+google-services.json
+
+# Course PDFs, Academic Submission Deliverables & Internal Agent Files (kept local-only)
+/*.pdf
+/demo-videos/
+/design-system/
+/CONTEXT_HANDOFF.md
+/task_plan.md
+/findings.md
+/progress.md
+/project_analysis_and_plan.md
+/scripts/record-demo.ps1
+/docs/*
+!/docs/D2C_FnB_Postman_Collection.json
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

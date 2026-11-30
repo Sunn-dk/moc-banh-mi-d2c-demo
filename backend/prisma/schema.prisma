@@ -1,0 +1,564 @@
+// Microservices Database-per-Service Schema (PostgreSQL multi-schema)
+// - schema "catalog"  -> catalog-service  (Port 3001): Users, Store & Schedule, Menu, Modifiers, Vouchers
+// - schema "orders"   -> order-service    (Port 3002): Cart, Orders + Snapshots, Payments, Refunds, Reviews
+// - schema "delivery" -> delivery-service (Port 3003): 3PL Quotes, Deliveries, Idempotent Webhook Events
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["catalog", "orders", "delivery"]
+}
+
+// ============================================================================
+// SCHEMA 1: CATALOG SERVICE (Users, Store Schedule, Menu, Modifiers, Vouchers)
+// ============================================================================
+
+enum UserRole {
+  CUSTOMER
+  MERCHANT
+  ADMIN
+
+  @@schema("catalog")
+}
+
+enum StoreManualStatus {
+  OPEN
+  BUSY
+  CLOSED
+
+  @@schema("catalog")
+}
+
+enum ModifierSelectionType {
+  SINGLE
+  MULTIPLE
+
+  @@schema("catalog")
+}
+
+enum VoucherDiscountType {
+  PERCENT
+  FIXED
+
+  @@schema("catalog")
+}
+
+model User {
+  id            String        @id @default(uuid())
+  phone         String        @unique
+  email         String?       @unique
+  passwordHash  String
+  fullName      String
+  role          UserRole      @default(CUSTOMER)
+  walletBalance Int           @default(500000) // VNĐ integer — dùng demo thanh toán trước & hoàn tiền
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  addresses    UserAddress[]
+  deviceTokens DeviceToken[]
+  ownedStores  Store[]       @relation("StoreOwner")
+
+  @@schema("catalog")
+}
+
+model UserAddress {
+  id             String   @id @default(uuid())
+  userId         String
+  label          String   @default("Nhà riêng")
+  recipientName  String
+  recipientPhone String
+  addressText    String
+  lat            Float
+  lng            Float
+  deliveryNote   String   @default("")
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@schema("catalog")
+}
+
+model DeviceToken {
+  id          String   @id @default(uuid())
+  userId      String
+  token       String   @unique
+  platform    String   @default("ANDROID")
+  roleContext UserRole @default(CUSTOMER)
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, roleContext])
+  @@schema("catalog")
+}
+
+model Store {
+  id                        String            @id @default(uuid())
+  ownerId                   String
+  name                      String
+  description               String            @default("")
+  phone                     String
+  address                   String
+  lat                       Float
+  lng                       Float
+  logoUrl                   String            @default("")
+  manualStatus              StoreManualStatus @default(OPEN)
+  busyUntil                 DateTime?
+  busyReason                String?
+  slaDeliveryWarningMinutes Int               @default(35)
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
+
+  owner            User                   @relation("StoreOwner", fields: [ownerId], references: [id])
+  operatingHours   StoreOperatingHour[]
+  specialSchedules StoreSpecialSchedule[]
+  categories       Category[]
+  menuItems        MenuItem[]
+  modifierGroups   ModifierGroup[]
+  vouchers         Voucher[]
+
+  @@index([ownerId])
+  @@schema("catalog")
+}
+
+model StoreOperatingHour {
+  id        String  @id @default(uuid())
+  storeId   String
+  dayOfWeek Int     // 0 = CN, 1 = T2 ... 6 = T7
+  openTime  String  // "HH:mm"
+  closeTime String  // "HH:mm"
+  isClosed  Boolean @default(false)
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, dayOfWeek])
+  @@schema("catalog")
+}
+
+model StoreSpecialSchedule {
+  id        String  @id @default(uuid())
+  storeId   String
+  date      String  // "YYYY-MM-DD" theo múi giờ VN (UTC+7)
+  isClosed  Boolean @default(true)
+  openTime  String?
+  closeTime String?
+  reason    String  @default("")
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, date])
+  @@schema("catalog")
+}
+
+model Category {
+  id        String     @id @default(uuid())
+  storeId   String
+  name      String
+  sortOrder Int        @default(0)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+
+  store     Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  menuItems MenuItem[]
+
+  @@index([storeId, sortOrder])
+  @@schema("catalog")
+}
+
+model MenuItem {
+  id          String              @id @default(uuid())
+  storeId     String
+  categoryId  String
+  name        String
+  description String              @default("")
+  basePrice   Int                 // VNĐ integer (không dùng float tránh sai số)
+  imageUrl    String              @default("")
+  isAvailable Boolean             @default(true)
+  sortOrder   Int                 @default(0)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  store          Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category       Category            @relation(fields: [categoryId], references: [id])
+  modifierGroups ItemModifierGroup[]
+
+  @@index([storeId, categoryId])
+  @@schema("catalog")
+}
+
+model ModifierGroup {
+  id            String                @id @default(uuid())
+  storeId       String
+  name          String
+  selectionType ModifierSelectionType
+  isRequired    Boolean               @default(false)
+  minSelect     Int                   @default(0)
+  maxSelect     Int                   @default(1)
+  sortOrder     Int                   @default(0)
+
+  store   Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  options ModifierOption[]
+  items   ItemModifierGroup[]
+
+  @@index([storeId])
+  @@schema("catalog")
+}
+
+model ItemModifierGroup {
+  menuItemId      String
+  modifierGroupId String
+  sortOrder       Int    @default(0)
+
+  menuItem      MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  modifierGroup ModifierGroup @relation(fields: [modifierGroupId], references: [id], onDelete: Cascade)
+
+  @@id([menuItemId, modifierGroupId])
+  @@schema("catalog")
+}
+
+model ModifierOption {
+  id          String  @id @default(uuid())
+  groupId     String
+  name        String
+  priceDelta  Int     @default(0)
+  isAvailable Boolean @default(true)
+  sortOrder   Int     @default(0)
+
+  group ModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+  @@schema("catalog")
+}
+
+model Voucher {
+  id                String              @id @default(uuid())
+  storeId           String
+  code              String              @unique
+  title             String
+  description       String              @default("")
+  discountType      VoucherDiscountType
+  discountValue     Int
+  maxDiscountAmount Int?
+  minOrderValue     Int                 @default(0)
+  maxTotalUsage     Int
+  usedCount         Int                 @default(0)
+  maxUsagePerUser   Int                 @default(1)
+  validFrom         DateTime
+  validTo           DateTime
+  isActive          Boolean             @default(true)
+  createdAt         DateTime            @default(now())
+
+  store  Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  usages VoucherUsage[]
+
+  @@index([storeId, isActive])
+  @@schema("catalog")
+}
+
+model VoucherUsage {
+  id              String   @id @default(uuid())
+  voucherId       String
+  userId          String   // Cross-service reference
+  orderId         String   @unique
+  discountApplied Int
+  createdAt       DateTime @default(now())
+
+  voucher Voucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+
+  @@index([voucherId, userId])
+  @@schema("catalog")
+}
+
+// ============================================================================
+// SCHEMA 2: ORDER & PRICING SERVICE (Cart, Orders + Snapshot, Payment, Review)
+// ============================================================================
+
+enum PaymentMethod {
+  COD
+  PREPAID_WALLET
+  VNPAY_SANDBOX
+
+  @@schema("orders")
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUND_PENDING
+  REFUNDED
+
+  @@schema("orders")
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PENDING_CONFIRMATION
+  PREPARING
+  FINDING_DRIVER
+  DRIVER_ASSIGNED
+  DRIVER_ARRIVED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  REJECTED
+  CANCELLED
+  DELIVERY_FAILED
+
+  @@schema("orders")
+}
+
+enum RefundStatus {
+  PROCESSING
+  REFUNDED
+  FAILED
+
+  @@schema("orders")
+}
+
+model CartItem {
+  id                String   @id @default(uuid())
+  userId            String   // Catalog User UUID
+  storeId           String   // Catalog Store UUID
+  menuItemId        String   // Catalog MenuItem UUID
+  configHash        String   // SHA-256(menuItemId | sorted(optionIds) | normalizedNote)
+  selectedOptionIds Json     // string[]
+  note              String   @default("")
+  quantity          Int      @default(1)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, storeId, configHash])
+  @@index([userId, storeId])
+  @@schema("orders")
+}
+
+model Order {
+  id                      String        @id @default(uuid())
+  orderCode               String        @unique
+  customerId              String        // Catalog User UUID
+  customerNameSnapshot    String        @default("")
+  customerPhoneSnapshot   String        @default("")
+  storeId                 String        // Catalog Store UUID
+  storeNameSnapshot       String        @default("")
+  status                  OrderStatus   @default(PENDING_CONFIRMATION)
+  itemsSubtotal           Int
+  discountAmount          Int           @default(0)
+  shippingFee             Int
+  finalTotal              Int
+  codAmount               Int           // = finalTotal nếu COD, = 0 nếu đã thanh toán trước
+  voucherCode             String?
+  paymentMethod           PaymentMethod @default(COD)
+  paymentStatus           PaymentStatus @default(UNPAID)
+  deliveryAddressSnapshot Json
+  customerNote            String        @default("")
+  rejectReason            String?
+  deliveryId              String?       // Delivery Service UUID
+  driverSnapshot          Json?         // { name, phone, licensePlate, providerCode, trackingUrl }
+  idempotencyKey          String?       @unique
+  acceptedAt              DateTime?
+  dispatchedAt            DateTime?
+  pickedUpAt              DateTime?
+  deliveredAt             DateTime?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  items   OrderItem[]
+  payment Payment?
+  refunds Refund[]
+  review  Review?
+
+  @@index([storeId, status, createdAt])
+  @@index([customerId, createdAt])
+  @@schema("orders")
+}
+
+model OrderItem {
+  id                String              @id @default(uuid())
+  orderId           String
+  menuItemId        String
+  itemNameSnapshot  String
+  basePriceSnapshot Int
+  quantity          Int
+  note              String              @default("")
+  hasSpecialNote    Boolean             @default(false)
+  isAllergyAlert    Boolean             @default(false)
+  lineTotal         Int
+
+  order     Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  modifiers OrderItemModifier[]
+
+  @@index([orderId])
+  @@schema("orders")
+}
+
+model OrderItemModifier {
+  id                 String @id @default(uuid())
+  orderItemId        String
+  modifierGroupId    String
+  modifierOptionId   String
+  groupNameSnapshot  String
+  optionNameSnapshot String
+  priceDeltaSnapshot Int
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([orderItemId])
+  @@schema("orders")
+}
+
+model Payment {
+  id                    String        @id @default(uuid())
+  orderId               String        @unique
+  method                PaymentMethod
+  amount                Int
+  status                PaymentStatus @default(UNPAID)
+  externalTransactionId String?
+  paidAt                DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refunds Refund[]
+
+  @@schema("orders")
+}
+
+model Refund {
+  id               String       @id @default(uuid())
+  paymentId        String
+  orderId          String
+  amount           Int
+  reason           String
+  status           RefundStatus @default(PROCESSING)
+  externalRefundId String?
+  refundedAt       DateTime?
+  createdAt        DateTime     @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+  order   Order   @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@schema("orders")
+}
+
+model Review {
+  id            String    @id @default(uuid())
+  orderId       String    @unique
+  customerId    String
+  customerName  String    @default("")
+  storeId       String
+  rating        Int       // 1..5
+  comment       String    @default("")
+  quickTags     Json?
+  merchantReply String?
+  repliedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+  @@schema("orders")
+}
+
+// ============================================================================
+// SCHEMA 3: DELIVERY 3PL SERVICE (Quotes, Dispatch, Driver Sync, Webhooks)
+// ============================================================================
+
+enum DeliveryProviderCode {
+  SIMULATOR
+  AHAMOVE
+  LALAMOVE
+
+  @@schema("delivery")
+}
+
+enum DeliveryStatus {
+  FINDING_DRIVER
+  DRIVER_ASSIGNED
+  DRIVER_ARRIVED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+  FAILED
+
+  @@schema("delivery")
+}
+
+model DeliveryQuote {
+  id                   String               @id @default(uuid())
+  storeId              String
+  userId               String
+  providerCode         DeliveryProviderCode
+  pickupLat            Float
+  pickupLng            Float
+  dropoffLat           Float
+  dropoffLng           Float
+  dropoffAddress       String
+  distanceKm           Float
+  estimatedDurationMin Int
+  shippingFee          Int
+  expiresAt            DateTime
+  createdAt            DateTime             @default(now())
+
+  @@index([storeId, userId, expiresAt])
+  @@schema("delivery")
+}
+
+model Delivery {
+  id              String               @id @default(uuid())
+  orderId         String               @unique // Order Service UUID
+  orderCode       String               @default("")
+  storeId         String
+  customerId      String
+  providerCode    DeliveryProviderCode
+  providerOrderId String               @unique
+  status          DeliveryStatus       @default(FINDING_DRIVER)
+  distanceKm      Float
+  quotedFee       Int
+  codAmount       Int
+  pickupAddress   String
+  pickupPhone     String               @default("")
+  dropoffAddress  String
+  dropoffPhone    String               @default("")
+  recipientName   String               @default("")
+  deliveryNote    String               @default("")
+  driverName      String?
+  driverPhone     String?
+  licensePlate    String?
+  trackingUrl     String?
+  assignedAt      DateTime?
+  arrivedAt       DateTime?
+  pickedUpAt      DateTime?
+  deliveredAt     DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  events DeliveryEvent[]
+
+  @@index([storeId, status])
+  @@schema("delivery")
+}
+
+model DeliveryEvent {
+  id              String         @id @default(uuid())
+  deliveryId      String
+  providerEventId String         @unique // Chống xử lý trùng Webhook (Idempotency)
+  status          DeliveryStatus
+  note            String         @default("")
+  rawPayload      Json
+  occurredAt      DateTime       @default(now())
+  createdAt       DateTime       @default(now())
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@index([deliveryId, occurredAt])
+  @@schema("delivery")
+}

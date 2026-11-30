@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mộc Bánh Mì</string>
+    <string name="brand_tagline">Bánh mì vỏ giòn nướng nóng • Đặt trực tiếp</string>
+    <string name="login_title">Đăng nhập Mộc Bánh Mì</string>
+    <string name="login_subtitle">Lưu địa chỉ giao nhanh, áp mã ưu đãi &amp; hoàn tiền Ví tự động</string>
+    <string name="phone_label">Số điện thoại</string>
+    <string name="password_label">Mật khẩu (tối thiểu 6 ký tự)</string>
+    <string name="btn_login">Đăng nhập</string>
+    <string name="nav_menu">Thực đơn</string>
+    <string name="nav_orders">Đơn của tôi</string>
+    <string name="nav_customer_hub">Vị trí &amp; SĐT</string>
+    <string name="nav_kds">Đơn Bếp</string>
+    <string name="nav_manage">Thực đơn &amp; Kho</string>
+    <string name="nav_schedule">Quán &amp; Ưu đãi</string>
+    <string name="btn_checkout">Đặt bánh ngay</string>
+    <string name="btn_accept_order">Nhận đơn</string>
+    <string name="btn_reject_order">Từ chối</string>
+    <string name="btn_call_shipper">Đóng gói xong • Gọi Tài Xế</string>
+    <string name="btn_complete_pickup">Giao tại quầy</string>
+    <string name="btn_call_driver">Gọi tài xế</string>
+    <string name="btn_reorder">Đặt lại y hệt</string>
+    <string name="btn_review">Đánh giá đơn</string>
+    <string name="voucher_note">Mã ưu đãi chỉ giảm trên tiền bánh &amp; nước, không trừ phí giao hàng.</string>
+    <string name="channel_merchant_name">Đơn hàng mới tại Bếp</string>
+    <string name="channel_customer_name">Cập nhật đơn Mộc Bánh Mì</string>
+</resources>
