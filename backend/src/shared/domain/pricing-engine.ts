@@ -45,10 +45,7 @@ export function calculateItemsSubtotal(lines: PricedLineInput[]): number {
   return lines.reduce((sum, line) => sum + calculateLineTotal(line), 0);
 }
 
-/**
- * Validates voucher eligibility and computes discount strictly on itemsSubtotal.
- * Rule from specification: Voucher NEVER reduces shippingFee and NEVER produces negative food subtotal.
- */
+/** Kiểm tra điều kiện mã giảm giá và tính mức giảm trên tiền món (không trừ vào phí ship). */
 export function evaluateVoucher(
   voucher: VoucherRule,
   itemsSubtotal: number,
@@ -92,15 +89,12 @@ export function evaluateVoucher(
     rawDiscount = voucher.discountValue;
   }
 
-  // Strictly cap discount to itemsSubtotal so shipping fee is never touched
+  // Giới hạn mức giảm tối đa bằng tiền món, không khấu trừ vào phí giao hàng
   const boundedDiscount = Math.max(0, Math.min(rawDiscount, itemsSubtotal));
   return { valid: true, discountAmount: boundedDiscount };
 }
 
-/**
- * Transparent pricing formula required by specification:
- * Final Total = (Food + Toppings) - Voucher Discount + Shipping Fee
- */
+/** Công thức tính tổng thanh toán minh bạch: Final Total = (Tiền món + Topping) - Giảm giá + Phí ship. */
 export function calculateOrderPricing(params: {
   lines: PricedLineInput[];
   shippingFee: number;

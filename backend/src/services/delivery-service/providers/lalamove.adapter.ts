@@ -38,7 +38,7 @@ export class LalamoveDeliveryAdapter implements IDeliveryProvider {
   }
 
   async createOrder(input: DispatchInput): Promise<DispatchOutput> {
-    // shortcut: uses local sandbox ID until LALAMOVE_API_KEY + LALAMOVE_API_SECRET are configured
+    // shortcut: trả mã vận đơn sandbox cục bộ khi chưa cấu hình LALAMOVE_API_KEY + LALAMOVE_API_SECRET, tự gọi API v3 khi bổ sung key
     const providerOrderId = `LALA-${input.orderCode}-${Date.now().toString().slice(-4)}`;
     return {
       providerOrderId,

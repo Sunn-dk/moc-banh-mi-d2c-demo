@@ -49,7 +49,7 @@ async function main() {
     },
   });
 
-  // Saved addresses near TDTU District 7, HCMC
+  // Địa chỉ mẫu gần ĐH Tôn Đức Thắng, Quận 7, TP.HCM
   const existingAddr = await prisma.userAddress.findFirst({ where: { userId: customer.id } });
   if (!existingAddr) {
     await prisma.userAddress.createMany({
@@ -80,7 +80,7 @@ async function main() {
     });
   }
 
-  // Clean slate for catalog, orders & delivery so demo reflects 100% Mộc Bánh Mì menu & clean history
+  // Làm sạch dữ liệu cũ của 3 service trước khi seed dữ liệu mẫu Mộc Bánh Mì
   await prisma.deliveryEvent.deleteMany();
   await prisma.delivery.deleteMany();
   await prisma.deliveryQuote.deleteMany();
@@ -120,7 +120,7 @@ async function main() {
     },
   });
 
-  // Operating hours: Mon-Sun 06:00 - 22:00
+  // Khung giờ mở cửa chuẩn: T2-CN 06:00 - 22:00
   const hours: Array<{
     storeId: string;
     dayOfWeek: number;
@@ -139,7 +139,7 @@ async function main() {
   }
   await prisma.storeOperatingHour.createMany({ data: hours });
 
-  // Categories (Minimalist Fast-Casual)
+  // Danh mục thực đơn
   const catBanhMi = await prisma.category.create({
     data: { storeId: store.id, name: 'Bánh mì đặc trưng', sortOrder: 1 },
   });

@@ -19,9 +19,9 @@ import androidx.core.content.ContextCompat
 import com.tdtu.bunrieud2c.R
 
 /**
- * Quản lý 2 Notification Channel chuẩn Android (0.1 Course Outline - Notifications):
- * 1) Kênh Bếp / Chủ quán (IMPORTANCE_HIGH + chuông báo thức + rung mạnh khi có đơn mới)
- * 2) Kênh Khách hàng (IMPORTANCE_HIGH + báo rung theo từng chặng giao hàng)
+ * Quản lý 2 kênh thông báo ưu tiên cao (NotificationChannel):
+ * 1) Kênh Bếp / Chủ quán (chuông báo thức + rung mạnh khi có đơn mới)
+ * 2) Kênh Khách hàng (báo rung cập nhật theo từng chặng giao hàng)
  */
 object AppNotificationHelper {
     private const val TAG = "AppNotificationHelper"

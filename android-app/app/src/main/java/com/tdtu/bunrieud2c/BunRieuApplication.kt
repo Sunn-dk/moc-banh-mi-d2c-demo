@@ -14,13 +14,7 @@ import com.tdtu.bunrieud2c.notification.AppNotificationHelper
 import com.tdtu.bunrieud2c.worker.MenuSyncWorker
 import java.util.concurrent.TimeUnit
 
-/**
- * Application class khởi tạo các thành phần lõi 1 lần duy nhất:
- * - Notification Channels (Chuông Bếp & Rung Khách)
- * - Room Database Singleton (Lesson 9)
- * - Repository Pattern (Lesson 12)
- * - WorkManager Periodic Sync với NetworkType.CONNECTED (Lesson 12)
- */
+/** Lớp Application khởi tạo các thành phần dùng chung toàn cục: Notification Channel, Room Database, Repository và tiến trình đồng bộ nền WorkManager. */
 class BunRieuApplication : Application() {
     lateinit var database: AppDatabase
         private set

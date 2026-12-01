@@ -15,10 +15,8 @@ import { RealtimeGateway } from './realtime.gateway';
 import { SIMULATOR_HTML } from './simulator-ui';
 
 /**
- * API Gateway (Port 3000):
- * - Điểm vào duy nhất cho Android App (http://10.0.2.2:3000)
- * - Định tuyến request tới đúng Microservice: Catalog (3001), Order (3002), Delivery (3003)
- * - Nhận internal realtime event phát qua Socket.IO & phục vụ Web 3PL Simulator tại /simulator
+ * API Gateway (Port 3000): điểm vào duy nhất định tuyến HTTP tới 3 microservice
+ * (Catalog 3001, Order 3002, Delivery 3003) và chuyển tiếp sự kiện Socket.IO.
  */
 @Controller()
 export class GatewayController {

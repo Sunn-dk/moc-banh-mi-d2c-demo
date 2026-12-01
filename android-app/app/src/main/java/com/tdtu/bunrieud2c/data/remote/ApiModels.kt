@@ -2,7 +2,7 @@ package com.tdtu.bunrieud2c.data.remote
 
 import com.squareup.moshi.JsonClass
 
-/** Lesson 11: DTOs gắn @JsonClass(generateAdapter = true) cho Moshi KSP codegen. */
+/** Tập hợp các lớp DTO ánh xạ dữ liệu JSON giữa Android Client và API Gateway thông qua Moshi KSP. */
 
 @JsonClass(generateAdapter = true)
 data class LoginRequest(val phone: String, val password: String)
@@ -310,6 +310,7 @@ data class CreateOrderRequest(
     val dropoffLng: Double,
     val deliveryNote: String = "",
     val customerNote: String = "",
+    val scheduledAt: String? = null,
     val voucherCode: String? = null,
     val paymentMethod: String = "COD",
     val providerCode: String = "SIMULATOR"
@@ -355,6 +356,7 @@ data class AddressSnapshotDto(
     val lat: Double? = null,
     val lng: Double? = null,
     val deliveryNote: String? = null,
+    val scheduledAt: String? = null,
     val distanceKm: Double? = null
 )
 

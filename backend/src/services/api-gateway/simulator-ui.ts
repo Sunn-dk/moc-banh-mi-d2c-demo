@@ -1,4 +1,4 @@
-/** Giao diện Web 3PL Driver Simulator (AhaMove/Lalamove Mock) phục vụ test & quay video demo <= 2 phút. */
+/** Giao diện Web mô phỏng tài xế đối tác 3PL (AhaMove/Lalamove) phục vụ kiểm thử luồng Webhook giao hàng. */
 export const SIMULATOR_HTML = `<!DOCTYPE html>
 <html lang="vi">
 <head>

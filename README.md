@@ -2,8 +2,8 @@
 
 Đồ án môn **Phát triển Ứng dụng Di động (TDTU 503074)**.  
 Hệ thống gồm **4 NestJS Microservices** + **Android Native App (Kotlin + Jetpack Compose)** mô phỏng trọn vẹn quy trình bán hàng trực tiếp cho quán bánh mì:
-- **Khách hàng:** Duyệt thực đơn không cần đăng nhập (Guest Browse) -> tùy biến cỡ ổ/nhân thêm/dị ứng -> tự động tách dòng giỏ hàng theo cấu hình & ghi chú (`configHash` SHA-256) -> Giao tận nơi (báo giá km) hoặc Ghé quán lấy (`0đ` ship) -> chọn/sửa nhiều vị trí & **Đặt hộ người khác (SĐT khác)** -> theo dõi lộ trình tài xế & đặt lại y hệt.
-- **Bếp & Chủ quán (Dark Slate KDS):** Chuông báo đơn mới realtime, phiếu bếp `#XXXX` kèm cảnh báo dị ứng đỏ & đồng hồ `MM:SS`, nút 1 chạm bật/tắt món hết hàng, công tắc Mở / Quán bận hẹn giờ / Đóng cửa, từ chối kèm **hoàn tiền 100% tự động**, và bảng so sánh cước 3PL (**Simulator / AhaMove / Lalamove**) gửi đơn sang tài xế.
+- **Khách hàng:** Duyệt thực đơn không cần đăng nhập (Guest Browse) -> gợi ý món Signature & gợi ý chọn món theo ngân sách -> tùy biến cỡ ổ/nhân thêm/ghi chú -> tự động tách dòng giỏ hàng theo cấu hình (`configHash` SHA-256) -> Giao tận nơi (báo giá km) hoặc Ghé quán lấy (`0đ` ship) -> chọn/sửa nhiều vị trí, **Đặt hộ người khác (SĐT khác)** & **Hẹn giờ đặt/nhận bánh** -> theo dõi lộ trình tài xế & đặt lại y hệt.
+- **Bếp & Chủ quán (KDS):** Chuông báo đơn mới realtime, phiếu bếp `#XXXX` kèm khung giờ hẹn, cảnh báo lưu ý chế biến & đồng hồ `MM:SS`, nút 1 chạm bật/tắt món hết hàng, công tắc Mở / Quán bận hẹn giờ / Đóng cửa, từ chối kèm **hoàn tiền 100% tự động**, và bảng so sánh cước 3PL (**Simulator / AhaMove / Lalamove**) gửi đơn sang tài xế.
 - **Giao diện Sáng / Tối / Tự động** đổi trực tiếp trong mục **Tài khoản & Thiết lập**.
 
 ---
@@ -84,7 +84,7 @@ Kiểm tra nhanh trên trình duyệt:
 #### Cách B — Cài nhanh file `.apk` dựng sẵn (không cần mở Android Studio)
 Tải file `.apk` mới nhất từ mục **Releases** của repo, rồi cài qua ADB:
 ```bash
-adb install -r -d -g moc-banh-mi-v1.3.0-debug.apk
+adb install -r -d -g moc-banh-mi-v1.4.0-debug.apk
 ```
 
 #### Cấu hình kết nối Server từ App Android

@@ -41,10 +41,8 @@ import com.tdtu.bunrieud2c.domain.formatVnd
 import com.tdtu.bunrieud2c.ui.theme.*
 
 /**
- * Trang Chủ Khách Hàng (Vị trí & SĐT / Đặt hộ):
- * - Quản lý Sổ vị trí giao bánh: Thêm, Sửa, Xóa, Chọn giao ngay, Đặt làm mặc định
- * - Bật/tắt chế độ Đặt hộ người khác (nhập Tên, SĐT khác & ghi chú giao hàng)
- * - Danh bạ SĐT người thân / đồng nghiệp đã lưu để chọn 1 chạm khi đặt hộ
+ * Màn hình Quản lý Vị trí & Danh bạ người nhận: thêm/sửa/xóa địa chỉ giao hàng,
+ * đặt địa chỉ mặc định và cấu hình thông tin đặt hộ người khác.
  */
 @Composable
 fun CustomerHubScreen(

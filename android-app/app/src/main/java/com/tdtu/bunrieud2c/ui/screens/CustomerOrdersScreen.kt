@@ -38,10 +38,8 @@ import com.tdtu.bunrieud2c.domain.shortTicketCode
 import com.tdtu.bunrieud2c.ui.theme.*
 
 /**
- * Màn hình Đơn của tôi:
- * - Tách 2 tab rõ ràng: Đang thực hiện | Lịch sử & Đặt lại
- * - Stepper 4 chặng trực quan + DriverInfoConstraintCard (ConstraintLayout Compose + ACTION_DIAL)
- * - Minh bạch lý do từ chối + hoàn tiền tự động 100%, Đặt lại 1 chạm & Đánh giá BottomSheet
+ * Màn hình Theo dõi Đơn hàng & Lịch sử Đặt lại: tách 2 tab Đang xử lý / Lịch sử,
+ * hiển thị tiến trình 4 chặng, thông tin tài xế (gọi điện trực tiếp) và hoàn tiền tự động.
  */
 @Composable
 fun CustomerOrdersScreen(
@@ -64,7 +62,7 @@ fun CustomerOrdersScreen(
     else if (selectedSegment == 0) activeOrders
     else historyOrders
 
-    // Tự động chuyển sang Lịch sử nếu không có đơn đang chạy nhưng có lịch sử
+    // Tự động chuyển sang tab Lịch sử khi không còn đơn đang hoạt động
     LaunchedEffect(activeOrders.size, historyOrders.size) {
         if (activeOrders.isEmpty() && historyOrders.isNotEmpty() && selectedSegment == 0) {
             selectedSegment = 1
@@ -91,7 +89,6 @@ fun CustomerOrdersScreen(
             }
         }
 
-        // Segmented Filter
         Surface(
             color = if (LocalIsDarkTheme.current) KdsCardElevated else Color(0xFFEDEAE4),
             shape = RoundedCornerShape(12.dp),
@@ -256,6 +253,18 @@ private fun CustomerOrderCard(
                 )
             }
 
+            order.deliveryAddressSnapshot?.scheduledAt?.takeIf { it.isNotBlank() }?.let { sched ->
+                Surface(color = BrandPrimarySoft, shape = RoundedCornerShape(8.dp)) {
+                    Text(
+                        text = "🕒 Hẹn nhận: $sched",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrandPrimaryDark,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
             if (!order.rejectReason.isNullOrBlank()) {
                 Surface(color = StatusAlertBg, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -342,8 +351,7 @@ private fun CustomerOrderCard(
 }
 
 /**
- * Thẻ Thông tin Tài xế dùng ConstraintLayout Compose (theo slide Jetpack Compose Basics)
- * + Implicit Intent ACTION_DIAL (0.1 Course Introduction) để khách hoặc bếp gọi ngay.
+ * Thẻ thông tin tài xế sử dụng ConstraintLayout Compose và Implicit Intent (ACTION_DIAL) để gọi điện trực tiếp.
  */
 @Composable
 fun DriverInfoConstraintCard(

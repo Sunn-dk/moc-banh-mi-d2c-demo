@@ -13,6 +13,7 @@ export interface AuthUserPayload {
   fullName: string;
 }
 
+/** Guard xác thực Bearer JWT trong header Authorization và gắn thông tin người dùng vào request. */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(private readonly jwtService: JwtService) {}

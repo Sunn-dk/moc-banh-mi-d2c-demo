@@ -13,9 +13,7 @@ datasource db {
   schemas  = ["catalog", "orders", "delivery"]
 }
 
-// ============================================================================
-// SCHEMA 1: CATALOG SERVICE (Users, Store Schedule, Menu, Modifiers, Vouchers)
-// ============================================================================
+// --- Schema 1: Catalog Service (Người dùng, Lịch quán, Thực đơn, Tùy chọn, Voucher) ---
 
 enum UserRole {
   CUSTOMER
@@ -276,9 +274,7 @@ model VoucherUsage {
   @@schema("catalog")
 }
 
-// ============================================================================
-// SCHEMA 2: ORDER & PRICING SERVICE (Cart, Orders + Snapshot, Payment, Review)
-// ============================================================================
+// --- Schema 2: Order Service (Giỏ hàng, Đơn hàng + Snapshot, Thanh toán, Đánh giá) ---
 
 enum PaymentMethod {
   COD
@@ -467,9 +463,7 @@ model Review {
   @@schema("orders")
 }
 
-// ============================================================================
-// SCHEMA 3: DELIVERY 3PL SERVICE (Quotes, Dispatch, Driver Sync, Webhooks)
-// ============================================================================
+// --- Schema 3: Delivery Service (Báo giá 3PL, Vận đơn, Đồng bộ tài xế, Webhook) ---
 
 enum DeliveryProviderCode {
   SIMULATOR

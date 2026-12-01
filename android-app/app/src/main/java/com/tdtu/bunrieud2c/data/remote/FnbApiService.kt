@@ -9,7 +9,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** Lesson 11: Retrofit Interface kết nối qua API Gateway (Port 3000) với suspend Coroutines. */
+/** Giao diện Retrofit định nghĩa các endpoint REST qua API Gateway (Port 3000) sử dụng Coroutines. */
 interface FnbApiService {
     // --- Auth & Addresses ---
     @POST("api/auth/login")

@@ -22,10 +22,8 @@ import com.tdtu.bunrieud2c.domain.formatVnd
 import com.tdtu.bunrieud2c.ui.theme.*
 
 /**
- * Trung tâm Vận hành Quán & Ưu đãi (Dark Slate KDS):
- * - Bento Grid 4 chỉ số hôm nay (Doanh thu, Đơn hoàn tất, Đang xử lý, Đánh giá ★)
- * - Quản lý Voucher + Tạo mã ưu đãi mới
- * - Lịch hoạt động thường ngày & Lịch nghỉ/mở đặc biệt ngày lễ
+ * Màn hình Vận hành Quán & Ưu đãi: thống kê doanh thu trong ngày, quản lý mã giảm giá
+ * và cấu hình lịch mở cửa 3 tầng (thủ công, theo tuần, ngày lễ).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +51,7 @@ fun MerchantScheduleScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Bento Grid Thống kê
+        // Thống kê nhanh trong ngày
         item {
             Text("Tổng quan Mộc Bánh Mì hôm nay", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = KdsInk)
         }
@@ -70,7 +68,7 @@ fun MerchantScheduleScreen(
             }
         }
 
-        // 2. Điều khiển trạng thái mở/bận nhanh
+        // Điều khiển trạng thái mở/bận nhanh
         item {
             Surface(
                 color = KdsCard,
@@ -102,7 +100,7 @@ fun MerchantScheduleScreen(
             }
         }
 
-        // 3. Khuyến mãi Voucher
+        // Danh sách và tạo mới mã khuyến mãi
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -140,7 +138,7 @@ fun MerchantScheduleScreen(
             }
         }
 
-        // 4. Lịch hoạt động thường ngày & Ngày lễ
+        // Cấu hình lịch mở cửa thường ngày và ngày lễ
         item {
             Surface(
                 color = KdsCard,

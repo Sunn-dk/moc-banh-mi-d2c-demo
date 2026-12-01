@@ -11,10 +11,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeliveryDining
 import androidx.compose.material.icons.filled.Edit
@@ -23,11 +25,11 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,26 +39,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.tdtu.bunrieud2c.data.remote.*
+import com.tdtu.bunrieud2c.domain.BudgetMealPlanner
+import com.tdtu.bunrieud2c.domain.BudgetMealSuggestion
+import com.tdtu.bunrieud2c.domain.DeliverySchedulePlanner
 import com.tdtu.bunrieud2c.domain.FulfillmentMode
 import com.tdtu.bunrieud2c.domain.GeoDeliveryEstimator
 import com.tdtu.bunrieud2c.domain.OrderStatusUi
-import com.tdtu.bunrieud2c.domain.TasteNoteFormatter
+import com.tdtu.bunrieud2c.domain.SignatureCurator
+import com.tdtu.bunrieud2c.domain.SignatureHighlight
 import com.tdtu.bunrieud2c.domain.formatVnd
 import com.tdtu.bunrieud2c.domain.shortTicketCode
 import com.tdtu.bunrieud2c.ui.theme.*
+import java.time.LocalTime
 
 /**
- * Storefront Minimalist Fast-Casual cho Mộc Bánh Mì:
- * - Guest Browse mở ngay thực đơn không bị chắn đăng nhập
- * - Toggle Giao tận nơi / Ghé quán lấy (0đ phí ship)
- * - Thanh tìm kiếm + Danh mục sticky + Thẻ món ảnh phải gọn gàng
- * - ModalBottomSheet "Ổ Bánh Chuẩn Vị" + Sticky Cart Bar nổi đáy màn hình
+ * Màn hình Thực đơn Khách hàng: hỗ trợ Guest Browse, chọn hình thức Giao tận nơi / Ghé quán lấy,
+ * hẹn giờ, gợi ý món Signature, gợi ý theo ngân sách và tùy chỉnh cấu hình món.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -66,6 +71,7 @@ fun CustomerMenuScreen(
     categories: List<MenuCategoryDto>,
     vouchers: List<VoucherDto>,
     fulfillmentMode: FulfillmentMode,
+    scheduledTimeSlot: String?,
     addresses: List<UserAddressDto>,
     activeAddress: UserAddressDto,
     savedContacts: List<SavedContactDto>,
@@ -79,6 +85,7 @@ fun CustomerMenuScreen(
     averageRating: Double,
     totalReviews: Int,
     onSelectFulfillment: (FulfillmentMode) -> Unit,
+    onSelectScheduledSlot: (String?) -> Unit,
     onSelectAddress: (String) -> Unit,
     onSetDefaultAddress: (String) -> Unit,
     onSaveAddress: (
@@ -103,6 +110,7 @@ fun CustomerMenuScreen(
         applyToCurrentOrder: Boolean
     ) -> Unit,
     onAddToCart: (menuItemId: String, optionIds: List<String>, note: String, qty: Int) -> Unit,
+    onAddBudgetCombo: (List<MenuItemDto>) -> Unit,
     onOpenCheckout: () -> Unit,
     onOpenActiveOrder: () -> Unit,
     onRefresh: () -> Unit
@@ -111,6 +119,15 @@ fun CustomerMenuScreen(
     var searchQuery by remember { mutableStateOf("") }
     var customizingItem by remember { mutableStateOf<MenuItemDto?>(null) }
     var showLocationSheet by remember { mutableStateOf(false) }
+    var showScheduleSheet by remember { mutableStateOf(false) }
+    var budgetText by remember { mutableStateOf("70000") }
+
+    val signatureItems = remember(categories) { SignatureCurator.pickSignatures(categories) }
+    val budgetValue = budgetText.filter { it.isDigit() }.toIntOrNull() ?: 0
+    val budgetSuggestions = remember(budgetValue, categories) {
+        BudgetMealPlanner.suggest(budgetValue, categories)
+    }
+    val minMenuPrice = remember(categories) { BudgetMealPlanner.minAvailablePrice(categories) }
 
     val qtyByItemId = remember(cartLines) {
         cartLines.groupBy { it.menuItemId }.mapValues { (_, list) -> list.sumOf { it.quantity } }
@@ -146,11 +163,11 @@ fun CustomerMenuScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. Fulfillment Toggle Card (Giao tận nơi vs Ghé quán lấy 0đ) + Vị trí & Đặt hộ
             item(key = "fulfillment_card") {
                 FulfillmentHeaderCard(
                     store = store,
                     fulfillmentMode = fulfillmentMode,
+                    scheduledTimeSlot = scheduledTimeSlot,
                     activeAddress = activeAddress,
                     recipientOverride = recipientOverride,
                     effectiveRecipientName = effectiveRecipientName,
@@ -160,11 +177,11 @@ fun CustomerMenuScreen(
                     totalReviews = totalReviews,
                     onSelectMode = onSelectFulfillment,
                     onOpenLocationSheet = { showLocationSheet = true },
+                    onOpenScheduleSheet = { showScheduleSheet = true },
                     onRefresh = onRefresh
                 )
             }
 
-            // 2. Promo Vouchers Strip (gọn, 1 dòng ngang)
             if (vouchers.isNotEmpty()) {
                 item(key = "promo_strip") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -193,7 +210,38 @@ fun CustomerMenuScreen(
                 }
             }
 
-            // 3. Search Bar
+            if (searchQuery.isBlank() && signatureItems.isNotEmpty()) {
+                item(key = "signature_showcase") {
+                    SignatureShowcaseSection(
+                        highlights = signatureItems,
+                        storeOpen = storeOpen || scheduledTimeSlot != null,
+                        onSelectItem = { customizingItem = it }
+                    )
+                }
+            }
+
+            if (searchQuery.isBlank() && categories.isNotEmpty()) {
+                item(key = "budget_recommender") {
+                    BudgetRecommenderCard(
+                        budgetText = budgetText,
+                        budgetValue = budgetValue,
+                        minMenuPrice = minMenuPrice,
+                        walletBalance = user?.walletBalance,
+                        suggestions = budgetSuggestions,
+                        enabled = storeOpen || scheduledTimeSlot != null,
+                        onBudgetChange = { budgetText = it.filter { ch -> ch.isDigit() }.take(7) },
+                        onPickBudgetPreset = { budgetText = it.toString() },
+                        onAddSuggestion = { suggestion ->
+                            if (suggestion.items.size == 1) {
+                                customizingItem = suggestion.items.first()
+                            } else {
+                                onAddBudgetCombo(suggestion.items)
+                            }
+                        }
+                    )
+                }
+            }
+
             item(key = "search_bar") {
                 OutlinedTextField(
                     value = searchQuery,
@@ -219,7 +267,6 @@ fun CustomerMenuScreen(
                 )
             }
 
-            // 4. Sticky Category Pills
             stickyHeader {
                 Box(
                     modifier = Modifier
@@ -246,7 +293,6 @@ fun CustomerMenuScreen(
                 }
             }
 
-            // 5. Menu Sections & Cards
             if (categories.isEmpty()) {
                 item(key = "loading_menu") {
                     Surface(
@@ -431,12 +477,25 @@ fun CustomerMenuScreen(
             onSaveContact = onSaveContact
         )
     }
+
+    if (showScheduleSheet) {
+        ScheduleOrderBottomSheet(
+            currentSlot = scheduledTimeSlot,
+            fulfillmentMode = fulfillmentMode,
+            onDismiss = { showScheduleSheet = false },
+            onSelectSlot = { slot ->
+                onSelectScheduledSlot(slot)
+                showScheduleSheet = false
+            }
+        )
+    }
 }
 
 @Composable
 private fun FulfillmentHeaderCard(
     store: StoreDto?,
     fulfillmentMode: FulfillmentMode,
+    scheduledTimeSlot: String?,
     activeAddress: UserAddressDto,
     recipientOverride: RecipientOverride,
     effectiveRecipientName: String,
@@ -446,6 +505,7 @@ private fun FulfillmentHeaderCard(
     totalReviews: Int,
     onSelectMode: (FulfillmentMode) -> Unit,
     onOpenLocationSheet: () -> Unit,
+    onOpenScheduleSheet: () -> Unit,
     onRefresh: () -> Unit
 ) {
     val km = GeoDeliveryEstimator.distanceKm(
@@ -564,6 +624,51 @@ private fun FulfillmentHeaderCard(
                 }
             }
 
+            // Hàng Hẹn giờ đặt hàng / giao hàng ngay trên Trang chủ
+            Surface(
+                color = if (scheduledTimeSlot != null) BrandHerbSoft else BrandCanvas,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, if (scheduledTimeSlot != null) BrandHerb.copy(alpha = 0.5f) else BrandBorder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenScheduleSheet() }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Schedule,
+                            contentDescription = null,
+                            tint = if (scheduledTimeSlot != null) BrandHerb else BrandMuted,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = if (scheduledTimeSlot != null) "Hẹn giờ: $scheduledTimeSlot"
+                            else if (fulfillmentMode == FulfillmentMode.PICKUP) "Nhận ngay (~10 phút sau khi xác nhận)"
+                            else "Giao ngay (15-25 phút)",
+                            fontSize = 11.sp,
+                            fontWeight = if (scheduledTimeSlot != null) FontWeight.Bold else FontWeight.Medium,
+                            color = if (scheduledTimeSlot != null) BrandHerb else BrandInkSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = if (scheduledTimeSlot != null) "Đổi giờ" else "Hẹn giờ",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrandPrimary
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -657,10 +762,21 @@ private fun FastCasualMenuCard(
             .clickable(enabled = item.isAvailable && storeOpen, onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Ảnh món đặt bên TRÁI, Thông tin & Nút thêm đặt bên PHẢI
+            AsyncImage(
+                model = item.imageUrl.ifBlank { "https://images.unsplash.com/photo-1604908815662-f2755725e687?w=400" },
+                contentDescription = item.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(92.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(BrandCanvas)
+            )
+
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(item.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BrandInk)
                 if (item.description.isNotBlank()) {
@@ -673,66 +789,58 @@ private fun FastCasualMenuCard(
                         lineHeight = 17.sp
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = item.basePrice.formatVnd(),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = BrandInk,
-                        fontSize = 15.sp
-                    )
-                    if (!item.isAvailable) {
-                        Surface(color = StatusAlertBg, shape = RoundedCornerShape(6.dp)) {
-                            Text(
-                                "TẠM HẾT",
-                                color = StatusAlertRed,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    } else if (qtyInCart > 0) {
-                        Surface(color = BrandPrimarySoft, shape = RoundedCornerShape(6.dp)) {
-                            Text(
-                                "$qtyInCart trong giỏ",
-                                color = BrandPrimary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = item.basePrice.formatVnd(),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = BrandInk,
+                            fontSize = 15.sp
+                        )
+                        if (!item.isAvailable) {
+                            Surface(color = StatusAlertBg, shape = RoundedCornerShape(6.dp)) {
+                                Text(
+                                    "TẠM HẾT",
+                                    color = StatusAlertRed,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                        } else if (qtyInCart > 0) {
+                            Surface(color = BrandPrimarySoft, shape = RoundedCornerShape(6.dp)) {
+                                Text(
+                                    "$qtyInCart trong giỏ",
+                                    color = BrandPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
-                }
-            }
 
-            Box(modifier = Modifier.size(92.dp)) {
-                AsyncImage(
-                    model = item.imageUrl.ifBlank { "https://images.unsplash.com/photo-1604908815662-f2755725e687?w=400" },
-                    contentDescription = item.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(BrandCanvas)
-                )
-                if (item.isAvailable && storeOpen) {
-                    Surface(
-                        color = BrandCard,
-                        shape = CircleShape,
-                        shadowElevation = 4.dp,
-                        border = BorderStroke(1.dp, BrandBorder),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(4.dp)
-                            .size(34.dp)
-                            .clickable(onClick = onClick)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Add,
-                                contentDescription = "Tùy chọn ${item.name}",
-                                tint = BrandPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                    if (item.isAvailable && storeOpen) {
+                        Surface(
+                            color = BrandPrimarySoft,
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, BrandPrimary.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clickable(onClick = onClick)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = "Tùy chọn ${item.name}",
+                                    tint = BrandPrimary,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -741,14 +849,333 @@ private fun FastCasualMenuCard(
     }
 }
 
-/**
- * ModalBottomSheet "Ổ Bánh Chuẩn Vị" (theo chuẩn Sweetgreen / Shake Shack):
- * - Cỡ ổ bánh chọn 1 (Card Radio)
- * - Thêm nhân chọn nhiều
- * - Chip khẩu vị & dị ứng dạng Toggle (không bao giờ lặp chữ)
- * - Nút sticky dưới cùng [- qty +] [Thêm vào giỏ • XX.000đ]
- */
+@Composable
+private fun SignatureShowcaseSection(
+    highlights: List<SignatureHighlight>,
+    storeOpen: Boolean,
+    onSelectItem: (MenuItemDto) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(18.dp))
+            Text("Gợi ý Signature Nhà Mộc", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = BrandInk)
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(highlights, key = { "sig_${it.item.id}" }) { sig ->
+                Surface(
+                    color = BrandCard,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BrandPrimary.copy(alpha = 0.3f)),
+                    modifier = Modifier
+                        .width(276.dp)
+                        .clickable(enabled = storeOpen && sig.item.isAvailable) { onSelectItem(sig.item) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Ảnh TRÁI — Thông tin PHẢI
+                        AsyncImage(
+                            model = sig.item.imageUrl.ifBlank { "https://images.unsplash.com/photo-1604908815662-f2755725e687?w=400" },
+                            contentDescription = sig.item.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(76.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(BrandCanvas)
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Surface(color = BrandPrimarySoft, shape = RoundedCornerShape(6.dp)) {
+                                Text(
+                                    text = sig.badge,
+                                    color = BrandPrimaryDark,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            Text(
+                                text = sig.item.name,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = BrandInk,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(sig.item.basePrice.formatVnd(), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = BrandPrimary)
+                                if (storeOpen && sig.item.isAvailable) {
+                                    Surface(
+                                        color = BrandPrimary,
+                                        shape = CircleShape,
+                                        modifier = Modifier.size(26.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Add, contentDescription = "Chọn ${sig.item.name}", tint = Color.White, modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BudgetRecommenderCard(
+    budgetText: String,
+    budgetValue: Int,
+    minMenuPrice: Int,
+    walletBalance: Int?,
+    suggestions: List<BudgetMealSuggestion>,
+    enabled: Boolean,
+    onBudgetChange: (String) -> Unit,
+    onPickBudgetPreset: (Int) -> Unit,
+    onAddSuggestion: (BudgetMealSuggestion) -> Unit
+) {
+    Surface(
+        color = BrandCard,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BrandBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = BrandPrimary, modifier = Modifier.size(18.dp))
+                Column {
+                    Text("Gợi ý chọn món theo ngân sách", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = BrandInk)
+                    Text("Nhập số tiền hiện có để đề xuất combo hoặc ổ bánh vừa ví", fontSize = 11.sp, color = BrandMuted)
+                }
+            }
+
+            OutlinedTextField(
+                value = budgetText,
+                onValueChange = onBudgetChange,
+                label = { Text("Ngân sách hiện có (VNĐ)") },
+                placeholder = { Text("VD: 50000, 70000, 100000") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                trailingIcon = {
+                    if (budgetText.isNotEmpty()) {
+                        TextButton(onClick = { onBudgetChange("") }) { Text("Xóa", fontSize = 12.sp) }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(30000, 50000, 70000, 100000, 150000).forEach { preset ->
+                    FilterChip(
+                        selected = budgetValue == preset,
+                        onClick = { onPickBudgetPreset(preset) },
+                        label = { Text("${preset / 1000}k", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                    )
+                }
+                if (walletBalance != null && walletBalance >= minMenuPrice) {
+                    FilterChip(
+                        selected = budgetValue == walletBalance,
+                        onClick = { onPickBudgetPreset(walletBalance) },
+                        label = { Text("Số dư Ví (${walletBalance / 1000}k)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                    )
+                }
+            }
+
+            if (budgetValue <= 0) {
+                Text("Nhập hoặc chọn nhanh mức tiền để xem gợi ý món.", fontSize = 12.sp, color = BrandMuted)
+            } else if (suggestions.isEmpty()) {
+                Text(
+                    text = "Chưa có món dưới ${budgetValue.formatVnd()} (món thấp nhất từ ${minMenuPrice.formatVnd()}).",
+                    fontSize = 12.sp,
+                    color = BrandPrimaryDark,
+                    fontWeight = FontWeight.Medium
+                )
+            } else {
+                suggestions.forEach { sug ->
+                    val leadImage = sug.items.firstOrNull()?.imageUrl.orEmpty()
+                        .ifBlank { "https://images.unsplash.com/photo-1604908815662-f2755725e687?w=400" }
+                    Surface(
+                        color = BrandCanvas,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, BrandBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AsyncImage(
+                                model = leadImage,
+                                contentDescription = sug.tag,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(58.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(BrandCard)
+                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(color = BrandPrimarySoft, shape = RoundedCornerShape(5.dp)) {
+                                        Text(sug.tag, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = BrandPrimaryDark, modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp))
+                                    }
+                                    Text(
+                                        text = "Dư ${sug.remainingVnd.formatVnd()}",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = BrandHerb
+                                    )
+                                }
+                                Text(
+                                    text = sug.items.joinToString(" + ") { it.name },
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = BrandInk,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(sug.totalPrice.formatVnd(), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = BrandPrimary)
+                            }
+                            FilledTonalButton(
+                                onClick = { onAddSuggestion(sug) },
+                                enabled = enabled,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.height(36.dp)
+                            ) {
+                                Text(if (sug.items.size == 1) "Tùy chọn" else "+ Chọn", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ScheduleOrderBottomSheet(
+    currentSlot: String?,
+    fulfillmentMode: FulfillmentMode,
+    onDismiss: () -> Unit,
+    onSelectSlot: (String?) -> Unit
+) {
+    val now = remember { LocalTime.now() }
+    val daySlots = remember(now) { DeliverySchedulePlanner.buildDaySlots(now.hour, now.minute) }
+    var selectedDayIndex by remember { mutableIntStateOf(if (daySlots[0].slots.isNotEmpty()) 0 else 1) }
+    var customHourInput by remember { mutableStateOf("") }
+    var customError by remember { mutableStateOf<String?>(null) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = BrandCard,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = if (fulfillmentMode == FulfillmentMode.PICKUP) "Hẹn giờ ghé quán lấy bánh" else "Hẹn giờ đặt hàng & giao hàng",
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+                color = BrandInk
+            )
+
+            OutlinedButton(
+                onClick = { onSelectSlot(null) },
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.5.dp, if (currentSlot == null) BrandPrimary else BrandBorder),
+                modifier = Modifier.fillMaxWidth().height(46.dp)
+            ) {
+                Text(
+                    text = if (fulfillmentMode == FulfillmentMode.PICKUP) "⚡ Lấy ngay (~10 phút)" else "⚡ Giao ngay (15-25 phút)",
+                    fontWeight = FontWeight.Bold,
+                    color = if (currentSlot == null) BrandPrimary else BrandInk
+                )
+            }
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                daySlots.forEachIndexed { idx, day ->
+                    val sel = selectedDayIndex == idx
+                    Surface(
+                        color = if (sel) BrandPrimarySoft else BrandCanvas,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, if (sel) BrandPrimary else BrandBorder),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { selectedDayIndex = idx }
+                    ) {
+                        Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                            Text(day.dayLabel, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (sel) BrandPrimaryDark else BrandInk)
+                        }
+                    }
+                }
+            }
+
+            val currentDay = daySlots[selectedDayIndex]
+            if (currentDay.slots.isEmpty()) {
+                Text("Hôm nay đã hết khung giờ nhận đơn trong ngày — mời bạn chọn sang tab Ngày mai.", fontSize = 12.sp, color = BrandMuted)
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    currentDay.slots.take(10).forEach { slot ->
+                        val shortLabel = slot.substringAfter("• ").trim()
+                        FilterChip(
+                            selected = currentSlot == slot,
+                            onClick = { onSelectSlot(slot) },
+                            label = { Text(shortLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                        )
+                    }
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = customHourInput,
+                    onValueChange = { customHourInput = it; customError = null },
+                    label = { Text("Hoặc nhập giờ cụ thể (06:30–21:45)") },
+                    placeholder = { Text("VD: 12:15") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    onClick = {
+                        val formatted = DeliverySchedulePlanner.formatCustomTime(currentDay.dayLabel, customHourInput)
+                        if (formatted == null) {
+                            customError = "Nhập đúng định dạng HH:mm từ 06:00 đến 21:45"
+                        } else {
+                            onSelectSlot(formatted)
+                        }
+                    },
+                    modifier = Modifier.height(52.dp)
+                ) {
+                    Text("Đặt giờ", fontWeight = FontWeight.Bold)
+                }
+            }
+            customError?.let {
+                Text(it, color = StatusAlertRed, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+    }
+}
+
+/**
+ * BottomSheet tùy chỉnh cấu hình món: chọn nhóm tùy chọn bắt buộc/bổ sung và ghi chú riêng cho bếp.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BanhMiCustomizationSheet(
     item: MenuItemDto,
@@ -763,7 +1190,6 @@ private fun BanhMiCustomizationSheet(
     }
     var singleSelections by remember(item.id) { mutableStateOf(initialSingle) }
     var multiSelections by remember(item.id) { mutableStateOf(setOf<String>()) }
-    var selectedTasteTags by remember(item.id) { mutableStateOf(setOf<String>()) }
     var customNote by remember(item.id) { mutableStateOf("") }
     var qty by remember(item.id) { mutableIntStateOf(1) }
 
@@ -780,17 +1206,6 @@ private fun BanhMiCustomizationSheet(
     val requiredSatisfied = item.modifierGroups
         .filter { it.isRequired }
         .all { g -> singleSelections.containsKey(g.id) }
-
-    val quickTasteTags = listOf(
-        "Không hành ngò",
-        "Không ớt",
-        "Ít sốt bơ",
-        "Không pate",
-        "Nướng thật giòn",
-        "Cắt đôi ổ bánh",
-        "Dị ứng đậu phộng",
-        "Dị ứng hải sản"
-    )
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -905,47 +1320,20 @@ private fun BanhMiCustomizationSheet(
                     }
                 }
 
-                // Khẩu vị & Dị ứng (Toggle Chips chuẩn — không lặp chữ + tách dòng giỏ hàng tự động)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Gia giảm khẩu vị & Lưu ý Bếp", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = BrandInk)
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        quickTasteTags.forEach { tag ->
-                            val isSelected = tag in selectedTasteTags
-                            val isAllergy = tag.startsWith("Dị ứng", ignoreCase = true)
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { selectedTasteTags = TasteNoteFormatter.toggleTag(selectedTasteTags, tag) },
-                                leadingIcon = if (isAllergy) {
-                                    { Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(14.dp), tint = if (isSelected) StatusAlertRed else BrandMuted) }
-                                } else null,
-                                label = { Text(tag, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = if (isAllergy) StatusAlertBg else BrandPrimarySoft,
-                                    selectedLabelColor = if (isAllergy) StatusAlertRed else BrandPrimaryDark
-                                )
-                            )
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = customNote,
-                        onValueChange = { customNote = it },
-                        placeholder = { Text("Lời nhắn thêm cho Bếp (nếu khác khẩu vị)...", fontSize = 13.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                // Ghi chú tùy chọn cho Bếp
+                OutlinedTextField(
+                    value = customNote,
+                    onValueChange = { customNote = it },
+                    label = { Text("Ghi chú riêng (tùy chọn)") },
+                    placeholder = { Text("Khách tự ghi chú thêm cho quán nếu cần...", fontSize = 13.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 Spacer(Modifier.height(6.dp))
             }
 
-            // Sticky Action Bar pinned inside bottom sheet
             HorizontalDivider(color = BrandBorder)
             Row(
                 modifier = Modifier
@@ -972,8 +1360,7 @@ private fun BanhMiCustomizationSheet(
                 }
                 Button(
                     onClick = {
-                        val finalNote = TasteNoteFormatter.composeNote(selectedTasteTags, customNote)
-                        onConfirm(selectedIds, finalNote, qty)
+                        onConfirm(selectedIds, customNote.trim(), qty)
                     },
                     enabled = requiredSatisfied,
                     shape = RoundedCornerShape(14.dp),

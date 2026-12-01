@@ -6,7 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
-/** Lesson 9: @Dao kết hợp Kotlin Coroutines (suspend) và Flow reactive stream. */
+/** Giao diện truy vấn Room (@Dao) sử dụng suspend function cho thao tác ghi và Flow để quan sát dữ liệu phản ứng. */
 @Dao
 interface FnbDao {
     @Query("SELECT * FROM cached_menu_items ORDER BY category_name, name")

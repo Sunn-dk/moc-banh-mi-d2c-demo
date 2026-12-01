@@ -1,7 +1,4 @@
-/**
- * Computes Haversine distance in kilometers with an urban road routing factor (1.28x)
- * to closely match actual Ho Chi Minh City delivery distances from AhaMove/Lalamove.
- */
+/** Tính khoảng cách đường bộ ước lượng (km) theo công thức Haversine nhân hệ số đô thị 1.28x. */
 export function calculateRoadDistanceKm(
   lat1: number,
   lng1: number,
@@ -9,7 +6,7 @@ export function calculateRoadDistanceKm(
   lng2: number,
 ): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371; // Earth radius in km
+  const R = 6371; // Bán kính Trái Đất (km)
   const dLat = toRad(lat2 - lat1);
   const dLng = toRad(lng2 - lng1);
   const a =
@@ -24,12 +21,7 @@ export function calculateRoadDistanceKm(
   return Math.round(roadKm * 10) / 10;
 }
 
-/**
- * Estimates realistic Vietnam on-demand motorbike delivery fee (VNĐ)
- * matching AhaMove SGN-BIKE / Lalamove Motorcycle tiers:
- * - First 2 km: baseFee (15.000đ / 16.000đ)
- * - Each additional km: +5.000đ / +5.500đ rounded to nearest 1.000đ
- */
+/** Ước tính cước giao xe máy (VNĐ) và thời gian di chuyển theo khung giá 2 km đầu + phụ phí mỗi km tiếp theo. */
 export function calculateEstimatedDeliveryFee(
   distanceKm: number,
   provider: 'SIMULATOR' | 'AHAMOVE' | 'LALAMOVE',

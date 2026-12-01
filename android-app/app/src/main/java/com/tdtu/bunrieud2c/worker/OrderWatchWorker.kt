@@ -8,9 +8,7 @@ import com.tdtu.bunrieud2c.BunRieuApplication
 import com.tdtu.bunrieud2c.domain.OrderStatusUi
 import com.tdtu.bunrieud2c.notification.AppNotificationHelper
 
-/**
- * Lesson 12: CoroutineWorker chạy nền dự phòng đồng bộ trạng thái đơn & cảnh báo giao quá lâu (SLA).
- */
+/** CoroutineWorker chạy nền dự phòng để kiểm tra tiến độ đơn hàng đang giao và phát cảnh báo nếu trễ SLA. */
 class OrderWatchWorker(
     appContext: Context,
     workerParams: WorkerParameters

@@ -7,10 +7,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.tdtu.bunrieud2c.BunRieuApplication
 
-/**
- * Lesson 12: PeriodicWorkRequest (CoroutineWorker) với Constraint NetworkType.CONNECTED.
- * Định kỳ làm mới Thực đơn vào Room Database giúp mở app lên tải dữ liệu tức thì.
- */
+/** CoroutineWorker đồng bộ định kỳ dữ liệu thực đơn về Room Database khi thiết bị có kết nối mạng. */
 class MenuSyncWorker(
     appContext: Context,
     workerParams: WorkerParameters

@@ -98,7 +98,7 @@ export class OrderController {
     return this.orderService.completePickupOrder(orderId);
   }
 
-  /** Demo endpoint giúp giảng viên/nhóm kích hoạt nhanh cảnh báo SLA "Đơn giao quá lâu". */
+  /** Endpoint giả lập lùi thời điểm lấy hàng để kiểm thử cảnh báo đơn giao quá hạn (SLA). */
   @Post(':orderId/simulate-sla-overdue')
   simulateOverdue(
     @Param('orderId') orderId: string,

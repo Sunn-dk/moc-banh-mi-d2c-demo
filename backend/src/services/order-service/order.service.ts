@@ -43,8 +43,7 @@ export class OrderService {
   }
 
   /**
-   * Xem trước hóa đơn Checkout:
-   * (Tiền món ăn + Tiền món thêm) - Giảm giá voucher + Phí giao hàng 3PL theo km thực tế (hoặc 0đ nếu Ghé quán lấy).
+   * Xem trước hóa đơn Checkout: (Tiền món + Topping) - Giảm giá voucher + Phí ship 3PL (0đ nếu ghé quán lấy).
    */
   async previewCheckout(
     userId: string,
@@ -137,11 +136,8 @@ export class OrderService {
   }
 
   /**
-   * Tạo đơn hàng chính thức:
-   * - Kiểm tra quán đang mở cửa (3-tier schedule)
-   * - Lưu Snapshot bất biến cho món, topping, giá & địa chỉ
-   * - Xử lý thanh toán COD / Trả trước & tiêu thụ lượt voucher
-   * - Bắn sự kiện báo chuông Bếp (Merchant KDS)
+   * Tạo đơn hàng chính thức: kiểm tra lịch mở cửa 3 tầng & giờ hẹn (scheduledAt),
+   * lưu snapshot bất biến, xử lý thanh toán / khóa lượt voucher atomic và phát sự kiện KDS.
    */
   async createOrder(
     userId: string,
@@ -155,6 +151,7 @@ export class OrderService {
       dropoffLng?: number;
       deliveryNote?: string;
       customerNote?: string;
+      scheduledAt?: string;
       voucherCode?: string;
       paymentMethod?: PaymentMethod;
       providerCode?: 'SIMULATOR' | 'AHAMOVE' | 'LALAMOVE';
@@ -170,6 +167,7 @@ export class OrderService {
     }
 
     const isPickup = dto.fulfillmentType === 'PICKUP';
+    const scheduledSlot = dto.scheduledAt?.trim() || null;
     const preview = await this.previewCheckout(userId, {
       storeId: dto.storeId,
       fulfillmentType: isPickup ? 'PICKUP' : 'DELIVERY',
@@ -180,9 +178,9 @@ export class OrderService {
       providerCode: dto.providerCode,
     });
 
-    if (!preview.storeAvailability?.isOpen) {
+    if (!preview.storeAvailability?.isOpen && !scheduledSlot) {
       throw new BadRequestException(
-        preview.storeAvailability?.reason || 'Quán hiện đang bận hoặc đóng cửa, không thể đặt đơn.',
+        preview.storeAvailability?.reason || 'Quán hiện đang bận hoặc đóng cửa, vui lòng chọn Hẹn giờ nhận bánh.',
       );
     }
 
@@ -241,6 +239,7 @@ export class OrderService {
           lat: isPickup ? store.lat : (dto.dropoffLat ?? store.lat),
           lng: isPickup ? store.lng : (dto.dropoffLng ?? store.lng),
           deliveryNote: dto.deliveryNote ?? '',
+          scheduledAt: scheduledSlot,
           distanceKm: preview.quote.distanceKm,
           providerCode: preview.quote.providerCode,
         },
@@ -323,6 +322,7 @@ export class OrderService {
         finalTotal: order.finalTotal,
         itemCount: order.items.length,
         hasAllergyAlert: order.items.some((i) => i.isAllergyAlert),
+        scheduledAt: scheduledSlot,
         alarmBell: true,
         order,
       },
@@ -361,8 +361,8 @@ export class OrderService {
   }
 
   /**
-   * Kiểm soát tồn kho đột xuất: Chủ quán từ chối đơn (VD: Hết chả cá)
-   * -> Thông báo lý do, tùy chọn tắt nhanh món/topping, hoàn lượt voucher và hoàn tiền nếu đã thanh toán trước.
+   * Kiểm soát tồn kho đột xuất: Chủ quán từ chối đơn (VD: hết nguyên liệu đột xuất),
+   * tùy chọn tắt nhanh món/tùy chọn liên quan, hoàn lượt voucher và hoàn tiền nếu đã trả trước.
    */
   async rejectOrder(
     orderId: string,
@@ -739,7 +739,7 @@ export class OrderService {
     return { ...order, slaAlert };
   }
 
-  /** Demo helper: đẩy lùi thời gian pickedUpAt để demo cảnh báo đỏ "Đơn giao quá lâu" dễ dàng. */
+  /** Lùi mốc pickedUpAt vượt ngưỡng quy định để kiểm thử logic cảnh báo đơn giao trễ (SLA). */
   async simulateOverdueSla(orderId: string, minutesAgo = 45) {
     const past = new Date(Date.now() - minutesAgo * 60000);
     const updated = await this.prisma.order.update({

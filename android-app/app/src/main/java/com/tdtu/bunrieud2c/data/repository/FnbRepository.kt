@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /**
- * Lesson 12: Repository Pattern (Single Source of Truth)
- * Trung gian giữa Room DAO (cache cục bộ nhanh) và Retrofit API (đồng bộ Microservices Backend).
+ * Repository Pattern (Single Source of Truth): điều phối dữ liệu giữa
+ * Room DAO (cache cục bộ) và Retrofit API (đồng bộ các Microservice từ xa).
  */
 class FnbRepository(
     private val dao: FnbDao,
@@ -34,7 +34,7 @@ class FnbRepository(
         api = ApiClient.create(session)
     }
 
-    // --- Reactive Room streams (Lesson 9 & 12) ---
+    // Luồng dữ liệu phản ứng từ Room cache cục bộ
     val cachedMenuFlow: Flow<List<CachedMenuItemEntity>> = dao.observeMenuItems()
     val cachedCartFlow: Flow<List<LocalCartLineEntity>> = dao.observeCartLines()
     val cachedOrdersFlow: Flow<List<CachedOrderEntity>> = dao.observeOrders()

@@ -2,10 +2,12 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { OrderStatus } from '@prisma/client';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 
+/** Quản lý đánh giá đơn hàng (ràng buộc đã giao thành công) và thống kê doanh thu cho Chủ quán. */
 @Injectable()
 export class ReviewService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Tạo đánh giá 1-5 sao cho đơn hàng đã giao thành công (mỗi đơn tối đa 1 lượt đánh giá). */
   async createReview(
     userId: string,
     userFullName: string,
@@ -61,6 +63,7 @@ export class ReviewService {
     });
   }
 
+  /** Thống kê doanh thu thực nhận của quán (itemsSubtotal - discountAmount, không cộng phí ship 3PL). */
   async getMerchantAnalytics(storeId: string) {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);

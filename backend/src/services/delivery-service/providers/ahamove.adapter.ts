@@ -59,7 +59,7 @@ export class AhaMoveDeliveryAdapter implements IDeliveryProvider {
   }
 
   async createOrder(input: DispatchInput): Promise<DispatchOutput> {
-    // shortcut: calls real AhaMove /order/create when AHAMOVE_API_TOKEN is configured; otherwise returns staging mock ID for demo
+    // shortcut: trả mã vận đơn giả lập cục bộ khi chưa cấu hình AHAMOVE_API_TOKEN, tự gọi API thật khi bổ sung token
     const token = process.env.AHAMOVE_API_TOKEN;
     if (token) {
       const apiUrl = process.env.AHAMOVE_API_URL || 'https://apistg.ahamove.com/v1';

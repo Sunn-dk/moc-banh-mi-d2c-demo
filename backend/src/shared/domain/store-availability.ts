@@ -63,21 +63,19 @@ function isWithinRange(currentMinutes: number, openTime?: string | null, closeTi
   if (close >= open) {
     return currentMinutes >= open && currentMinutes < close;
   }
-  // Overnight shift (e.g. 18:00 - 02:00)
+  // Ca mở cửa xuyên đêm (VD: 18:00 - 02:00)
   return currentMinutes >= open || currentMinutes < close;
 }
 
 /**
- * 3-Tier Store Availability Engine (Asia/Ho_Chi_Minh UTC+7):
- * Priority 1: Manual Status (CLOSED, or BUSY until busyUntil; auto-resets if expired)
- * Priority 2: Special Date Override (Holiday / Custom Open-Close Date)
- * Priority 3: Weekly Operating Hours (supports multiple shifts per day)
+ * Đánh giá trạng thái mở cửa theo 3 mức ưu tiên (múi giờ UTC+7):
+ * Mức 1: Trạng thái thủ công (CLOSED/BUSY, tự mở lại khi hết busyUntil) -> Mức 2: Lịch ngày lễ -> Mức 3: Lịch tuần.
  */
 export function evaluateStoreAvailability(
   input: StoreScheduleInput,
   now: Date = new Date(),
 ): StoreAvailabilityResult {
-  // Tier 1: Manual override
+  // Mức 1: Trạng thái đóng/bận thủ công
   if (input.manualStatus === 'CLOSED') {
     return {
       isOpen: false,
@@ -108,13 +106,13 @@ export function evaluateStoreAvailability(
         shouldAutoResetBusy: false,
       };
     }
-    // busyUntil expired -> fall through to schedule checks and signal caller to reset
+    // Hết thời gian bận -> xét tiếp lịch mở cửa và báo caller đặt lại về OPEN
     shouldAutoResetBusy = true;
   }
 
   const { dateStr, dayOfWeek, minutesOfDay } = toVietnamLocalParts(now);
 
-  // Tier 2: Special date override
+  // Mức 2: Lịch ngày đặc biệt / ngày lễ
   const special = input.specialSchedules.find((s) => s.date === dateStr);
   if (special) {
     if (special.isClosed) {
@@ -147,7 +145,7 @@ export function evaluateStoreAvailability(
     };
   }
 
-  // Tier 3: Weekly operating hours
+  // Mức 3: Khung giờ hoạt động theo thứ trong tuần
   const todaySlots = input.operatingHours.filter((slot) => slot.dayOfWeek === dayOfWeek && !slot.isClosed);
   if (todaySlots.length === 0) {
     return {

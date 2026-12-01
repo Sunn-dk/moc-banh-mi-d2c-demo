@@ -43,10 +43,7 @@ import com.tdtu.bunrieud2c.domain.AuthValidator
 import com.tdtu.bunrieud2c.domain.formatVnd
 import com.tdtu.bunrieud2c.ui.theme.*
 
-/**
- * Bottom Sheet Đăng nhập chỉ bật lên khi Khách cần đặt đơn / xem đơn cũ,
- * hoặc khi đổi vai trò Demo sang Khách hàng / Bếp KDS.
- */
+/** BottomSheet đăng nhập theo ngữ cảnh (chỉ mở khi đặt đơn hoặc chuyển đổi vai trò kiểm thử). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthBottomSheet(
@@ -181,10 +178,8 @@ fun AuthBottomSheet(
 }
 
 /**
- * Sheet Tùy chọn nhanh ẩn gọn trong icon bánh răng trên thanh tiêu đề:
- * - Xem tài khoản / Số dư Ví Mộc
- * - Đổi nhanh vai trò Demo (Khách hàng / Bếp KDS)
- * - Mở cấu hình API Gateway URL (ẩn mặc định khỏi khách phổ thông)
+ * Sheet Tùy chọn nhanh: hiển thị thông tin ví, chuyển đổi chế độ giao diện Sáng/Tối,
+ * đổi vai trò tài khoản và cấu hình địa chỉ API Gateway.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

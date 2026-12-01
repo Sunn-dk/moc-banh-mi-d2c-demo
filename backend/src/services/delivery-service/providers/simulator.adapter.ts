@@ -12,7 +12,7 @@ import {
   QuoteOutput,
 } from './delivery-provider.interface';
 
-/** Built-in Simulator Adapter dùng cho test tự động & demo video chủ động 100%. */
+/** Adapter mô phỏng vận chuyển nội bộ phục vụ kiểm thử tích hợp luồng điều phối và Webhook. */
 export class SimulatorDeliveryAdapter implements IDeliveryProvider {
   readonly providerCode = DeliveryProviderCode.SIMULATOR;
 

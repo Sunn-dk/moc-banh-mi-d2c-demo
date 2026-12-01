@@ -2,11 +2,11 @@
  * Kịch bản kiểm thử End-to-End trực tiếp trên 4 Microservices đang chạy thật (Ports 3000-3003 + PostgreSQL 16):
  * 1. Health check 4 Microservices qua API Gateway
  * 2. Đăng nhập Customer & Merchant
- * 3. Giỏ hàng tách dòng: 1 tô "không hành" + 1 tô "nhiều hành" => PHẢI là 2 dòng riêng
+ * 3. Giỏ hàng tách dòng: 1 ổ "không hành" + 1 ổ "nhiều hành" => PHẢI là 2 dòng riêng
  * 4. Báo giá ship 3PL tự động theo km + Áp Voucher GIAM10 (chỉ trừ tiền món, KHÔNG trừ phí ship)
  * 5. Đặt đơn COD -> Chủ quán Xác nhận -> Gọi Shipper -> Webhook ghép tài xế & 4 chặng giao hàng -> DELIVERED
  * 6. Đánh giá 5 sao + Đặt lại đơn cũ (Smart Reorder)
- * 7. Đặt đơn Trả trước (Ví) -> Chủ quán Từ chối đơn (Hết chả cá) -> Xác minh TỰ ĐỘNG HOÀN TIỀN 100%
+ * 7. Đặt đơn Trả trước (Ví) -> Chủ quán Từ chối đơn (hết nguyên liệu đột xuất) -> Xác minh TỰ ĐỘNG HOÀN TIỀN 100%
  */
 
 const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:3000';

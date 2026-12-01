@@ -19,8 +19,8 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,11 +40,8 @@ import com.tdtu.bunrieud2c.domain.formatVnd
 import com.tdtu.bunrieud2c.ui.theme.*
 
 /**
- * Màn hình Xác nhận Đơn Bánh (Checkout) chuẩn Fast-Casual D2C:
- * - Toggle Giao tận nơi / Ghé quán lấy (0đ phí ship)
- * - Ẩn hoàn toàn việc chọn hãng 3PL khỏi khách hàng (hệ thống & Chủ quán điều phối)
- * - Hiển thị tách dòng rõ ràng từng ổ bánh khi khác khẩu vị/ghi chú
- * - Chọn địa chỉ + chọn Voucher qua BottomSheet, chân trang ghim nút Đặt bánh nổi
+ * Màn hình Giỏ hàng & Xác nhận Đơn (Checkout): chọn Giao tận nơi / Ghé quán lấy, địa chỉ & người nhận hộ,
+ * khung giờ hẹn giao, áp mã giảm giá và chốt đơn với công thức tính tiền minh bạch.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +52,7 @@ fun CustomerCartScreen(
     storeLat: Double,
     storeLng: Double,
     fulfillmentMode: FulfillmentMode,
+    scheduledTimeSlot: String?,
     cartLines: List<CartLineDto>,
     cartSubtotal: Int,
     addresses: List<UserAddressDto>,
@@ -67,6 +65,7 @@ fun CustomerCartScreen(
     preview: CheckoutPreviewDto?,
     isLoading: Boolean,
     onSelectFulfillment: (FulfillmentMode) -> Unit,
+    onSelectScheduledSlot: (String?) -> Unit,
     onSelectAddress: (String) -> Unit,
     onSetDefaultAddress: (String) -> Unit,
     onSaveAddress: (
@@ -120,6 +119,7 @@ fun CustomerCartScreen(
     var paymentMethod by rememberSaveable { mutableStateOf("COD") }
     var customerNote by rememberSaveable { mutableStateOf("") }
     var showAddressSheet by remember { mutableStateOf(false) }
+    var showScheduleSheet by remember { mutableStateOf(false) }
     var showVoucherSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(isLoggedIn, activeAddress.id, fulfillmentMode, cartLines.size, cartSubtotal, voucherCode) {
@@ -275,6 +275,43 @@ fun CustomerCartScreen(
                             }
                             Text("Đặt hộ / Đổi SĐT", color = BrandPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
+
+                        HorizontalDivider(color = BrandBorder)
+
+                        // Hàng Hẹn giờ đặt hàng / giao hàng
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showScheduleSheet = true },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Default.Schedule,
+                                    contentDescription = null,
+                                    tint = if (scheduledTimeSlot != null) BrandHerb else BrandMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = if (scheduledTimeSlot != null) "Hẹn giờ: $scheduledTimeSlot"
+                                        else if (fulfillmentMode == FulfillmentMode.PICKUP) "Thời gian nhận: Ghé lấy ngay (~10 phút)"
+                                        else "Thời gian nhận: Giao ngay (~${preview?.quote?.estimatedDurationMin ?: estEta} phút)",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = if (scheduledTimeSlot != null) BrandHerb else BrandInk
+                                    )
+                                    Text(
+                                        text = if (scheduledTimeSlot != null) "Chạm để đổi sang khung giờ khác hoặc về Giao ngay"
+                                        else "Hoặc chạm để đặt trước theo khung giờ bạn chọn",
+                                        fontSize = 11.sp,
+                                        color = BrandMuted
+                                    )
+                                }
+                            }
+                            Text(if (scheduledTimeSlot != null) "Đổi giờ" else "Hẹn giờ", color = BrandPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -294,7 +331,6 @@ fun CustomerCartScreen(
             }
 
             itemsIndexed(cartLines, key = { _, line -> line.id }) { index, line ->
-                val isAllergy = line.note.contains("dị ứng", ignoreCase = true) || line.note.contains("đậu phộng", ignoreCase = true)
                 Surface(
                     color = BrandCard,
                     shape = RoundedCornerShape(16.dp),
@@ -331,24 +367,16 @@ fun CustomerCartScreen(
 
                         if (line.note.isNotBlank()) {
                             Surface(
-                                color = if (isAllergy) StatusAlertBg else StatusBusyBg,
+                                color = StatusBusyBg,
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    if (isAllergy) {
-                                        Icon(Icons.Default.Warning, contentDescription = null, tint = StatusAlertRed, modifier = Modifier.size(14.dp))
-                                    }
-                                    Text(
-                                        text = "Ghi chú riêng: ${line.note}",
-                                        color = if (isAllergy) StatusAlertRed else StatusBusyAmber,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
+                                Text(
+                                    text = "Ghi chú riêng: ${line.note}",
+                                    color = StatusBusyAmber,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
                             }
                         }
 
@@ -497,9 +525,9 @@ fun CustomerCartScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (!storeOpen) {
+                if (!storeOpen && scheduledTimeSlot == null) {
                     Text(
-                        text = preview?.storeAvailability?.reason ?: "Quán đang tạm bận / đóng cửa",
+                        text = (preview?.storeAvailability?.reason ?: "Quán đang tạm bận / đóng cửa") + " • Bạn vẫn có thể Hẹn giờ đặt trước!",
                         color = StatusAlertRed,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -519,7 +547,7 @@ fun CustomerCartScreen(
                             )
                         }
                     },
-                    enabled = !isLoading && (!isLoggedIn || storeOpen),
+                    enabled = !isLoading && (!isLoggedIn || storeOpen || scheduledTimeSlot != null),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -528,12 +556,11 @@ fun CustomerCartScreen(
                     if (isLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                     } else {
-                        val btnText = if (!isLoggedIn) {
-                            "Đăng nhập & Đặt bánh • ${effectiveTotal.formatVnd()}"
-                        } else if (!storeOpen) {
-                            "Quán đang tạm ngưng nhận đơn"
-                        } else {
-                            "${stringResource(R.string.btn_checkout)} • ${effectiveTotal.formatVnd()}"
+                        val btnText = when {
+                            !isLoggedIn -> "Đăng nhập & Đặt bánh • ${effectiveTotal.formatVnd()}"
+                            scheduledTimeSlot != null -> "Đặt lịch hẹn • ${effectiveTotal.formatVnd()}"
+                            !storeOpen -> "Chọn Hẹn giờ để đặt trước"
+                            else -> "${stringResource(R.string.btn_checkout)} • ${effectiveTotal.formatVnd()}"
                         }
                         Text(btnText, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     }
@@ -570,6 +597,18 @@ fun CustomerCartScreen(
             onApplyCode = { code ->
                 voucherCode = code.uppercase()
                 showVoucherSheet = false
+            }
+        )
+    }
+
+    if (showScheduleSheet) {
+        ScheduleOrderBottomSheet(
+            currentSlot = scheduledTimeSlot,
+            fulfillmentMode = fulfillmentMode,
+            onDismiss = { showScheduleSheet = false },
+            onSelectSlot = { slot ->
+                onSelectScheduledSlot(slot)
+                showScheduleSheet = false
             }
         )
     }

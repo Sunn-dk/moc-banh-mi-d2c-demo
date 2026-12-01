@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.sp
 
 val LocalIsDarkTheme = compositionLocalOf { false }
 
-// ==================== Raw Literal Palettes (Safe for Material3 Schemes) ====================
+// Bảng màu gốc dùng cho Material 3 ColorScheme
 private val LightCanvasColor = Color(0xFFF8F7F4)
 private val LightCardColor = Color(0xFFFFFFFF)
 private val LightBorderColor = Color(0xFFE7E5E4)
@@ -46,10 +46,10 @@ private val DarkAmberSoftColor = Color(0xFF451A03)
 private val DarkCrimsonColor = Color(0xFFEF4444)
 private val DarkCrimsonSoftColor = Color(0xFF450A0A)
 
-// Brand Primary giữ đồng nhất cam vỏ bánh mì trên cả Dark & Light
+// Màu chủ đạo thương hiệu giữ đồng nhất trên cả nền Sáng và Tối
 val BrandPrimary = Color(0xFFC2410C)
 
-// ==================== Reactive Semantic Tokens ====================
+// Token màu ngữ nghĩa tự thích ứng theo chế độ Sáng / Tối
 val BrandCanvas: Color
     @Composable get() = if (LocalIsDarkTheme.current) DarkBackgroundColor else LightCanvasColor
 val BrandSurface: Color
@@ -74,7 +74,7 @@ val BrandHerb: Color
 val BrandHerbSoft: Color
     @Composable get() = if (LocalIsDarkTheme.current) DarkEmeraldSoftColor else LightHerbSoftColor
 
-// KDS tokens cũng tự thích ứng khi Chủ quán chủ động chọn Giao diện Sáng trong Cài đặt
+// Token giao diện KDS thích ứng khi Chủ quán chọn Sáng hoặc Tối trong Cài đặt
 val KdsBackground: Color
     @Composable get() = if (LocalIsDarkTheme.current) DarkBackgroundColor else LightCanvasColor
 val KdsCard: Color
@@ -100,7 +100,7 @@ val KdsCrimson: Color
 val KdsCrimsonSoft: Color
     @Composable get() = if (LocalIsDarkTheme.current) DarkCrimsonSoftColor else LightAlertBgColor
 
-// ==================== Semantic Status Tokens (WCAG AA >= 4.5:1) ====================
+// Token màu trạng thái đảm bảo độ tương phản WCAG AA (>= 4.5:1)
 val StatusOpenGreen: Color
     @Composable get() = if (LocalIsDarkTheme.current) DarkEmeraldColor else LightHerbColor
 val StatusOpenBg: Color

@@ -23,9 +23,8 @@ import com.tdtu.bunrieud2c.domain.formatVnd
 import com.tdtu.bunrieud2c.ui.theme.*
 
 /**
- * Màn hình Thực đơn & Kho (Dark Slate KDS):
- * - Tách 2 chế độ: Món bánh & Nước | Nhân thêm & Tùy chọn
- * - Ô tìm kiếm + Filter nhanh "Đang tạm hết" để mở bán lại tức thì
+ * Màn hình Quản lý Thực đơn & Kho: thêm món mới và bật/tắt nhanh trạng thái còn hàng
+ * cho từng món ăn hoặc tùy chọn nhân thêm theo thời gian thực.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -38,11 +38,8 @@ import kotlinx.coroutines.delay
 import java.time.Instant
 
 /**
- * High-Contrast Dark Slate KDS (Kitchen Display System) cho Bếp Mộc Bánh Mì:
- * - Mã phiếu rút gọn #XXXX + Badge GIAO HÀNG / GHÉ QUẦY
- * - Đồng hồ đếm phút thực tế MM:SS đổi màu Xanh / Hổ phách / Đỏ theo SLA
- * - Tick xong từng ổ bánh trực tiếp trên phiếu Bếp (touch target >= 48dp)
- * - Bảng báo giá so sánh 3PL (Simulator, AhaMove, Lalamove) nằm riêng phía Chủ quán
+ * Màn hình điều phối Bếp (Kitchen Display System): theo dõi đồng hồ SLA thời gian thực,
+ * đánh dấu hoàn thành từng món trên phiếu bếp và so sánh cước để điều phối đối tác 3PL.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -307,6 +304,23 @@ private fun KdsDarkTicketCard(
                 }
             }
 
+            order.deliveryAddressSnapshot?.scheduledAt?.takeIf { it.isNotBlank() }?.let { sched ->
+                Surface(
+                    color = KdsAmberSoft,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, KdsAmber),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "🕒 ĐƠN HẸN GIỜ: $sched",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = KdsAmber,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
             HorizontalDivider(color = KdsBorder)
 
             // Item chits: Tap-to-check hoàn thành từng ổ bánh + Highlight Dị ứng Đỏ / Khẩu vị Vàng
@@ -367,7 +381,7 @@ private fun KdsDarkTicketCard(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = (if (item.isAllergyAlert) "CẢNH BÁO DỊ ỨNG: " else "LƯU Ý BẾP: ") + item.note.uppercase(),
+                                        text = "LƯU Ý KHÁCH: ${item.note}",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = if (item.isAllergyAlert) StatusAlertRed else KdsAmber

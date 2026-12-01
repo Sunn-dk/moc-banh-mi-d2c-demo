@@ -111,7 +111,7 @@ export class MenuService {
     });
   }
 
-  /** Gạt nhanh trạng thái tồn kho món ăn (VD: hết bún chả cá). */
+  /** Bật/tắt nhanh trạng thái còn hàng của món ăn trên thực đơn. */
   async toggleItemAvailability(itemId: string, isAvailable: boolean) {
     const updated = await this.prisma.menuItem.update({
       where: { id: itemId },
@@ -121,7 +121,7 @@ export class MenuService {
     return updated;
   }
 
-  /** Gạt nhanh trạng thái tồn kho topping (VD: hết chả cá). */
+  /** Bật/tắt nhanh trạng thái còn hàng của tùy chọn hoặc nhân thêm. */
   async toggleOptionAvailability(optionId: string, isAvailable: boolean) {
     const updated = await this.prisma.modifierOption.update({
       where: { id: optionId },

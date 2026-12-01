@@ -12,6 +12,7 @@ export type OrderStatusType =
   | 'CANCELLED'
   | 'DELIVERY_FAILED';
 
+/** Bảng chuyển trạng thái hợp lệ (Finite State Machine) của vòng đời đơn hàng. */
 const ALLOWED_TRANSITIONS: Record<OrderStatusType, OrderStatusType[]> = {
   PENDING_PAYMENT: ['PENDING_CONFIRMATION', 'CANCELLED'],
   PENDING_CONFIRMATION: ['PREPARING', 'REJECTED', 'CANCELLED'],
@@ -43,9 +44,7 @@ export function assertValidOrderTransition(
   }
 }
 
-/**
- * Ensures prepaid orders NEVER instruct 3PL driver to collect COD cash.
- */
+/** Đảm bảo đơn đã thanh toán trước luôn đặt codAmount = 0 để tài xế không thu tiền mặt hai lần. */
 export function calculateCodAmount(
   paymentMethod: 'COD' | 'PREPAID_WALLET' | 'VNPAY_SANDBOX',
   finalTotal: number,
@@ -105,9 +104,7 @@ const SPECIAL_KEYWORDS = [
   'khong huyet',
 ];
 
-/**
- * Flags special kitchen instructions & allergy alerts so the KDS screen highlights them prominently.
- */
+/** Phân tích từ khóa trong ghi chú món để gắn cờ cảnh báo dị ứng hoặc lưu ý chế biến trên KDS. */
 export function analyzeKitchenNote(note?: string | null): {
   hasSpecialNote: boolean;
   isAllergyAlert: boolean;
@@ -130,9 +127,7 @@ export interface DeliverySlaAlert {
   warningMessage?: string;
 }
 
-/**
- * Computes delivery risk status for merchant dashboard (e.g., order in transit > 35 mins).
- */
+/** Kiểm tra thời gian giao hàng so với ngưỡng SLA để cảnh báo đơn giao quá hạn trên màn hình Chủ quán. */
 export function evaluateDeliverySlaRisk(params: {
   status: OrderStatusType;
   dispatchedAt?: Date | null;

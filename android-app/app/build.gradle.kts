@@ -12,8 +12,8 @@ android {
         applicationId = "com.tdtu.bunrieud2c"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Mặc định 10.0.2.2 trỏ về localhost:3000 (API Gateway) từ Android Emulator

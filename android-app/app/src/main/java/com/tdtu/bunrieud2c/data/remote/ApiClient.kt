@@ -9,7 +9,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.util.concurrent.TimeUnit
 
-/** Lesson 11: Singleton khởi tạo Retrofit + OkHttp Auth Interceptor + Moshi. */
+/** Quản lý khởi tạo Retrofit kết hợp OkHttp Interceptor tự động đính kèm Bearer JWT và Moshi parse JSON. */
 object ApiClient {
     val moshi: Moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())

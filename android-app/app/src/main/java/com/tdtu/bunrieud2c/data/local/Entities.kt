@@ -4,7 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-/** Lesson 9: Room @Entity lưu cache thực đơn offline để mở app hiển thị tức thì. */
+/** Room @Entity lưu cache thực đơn cục bộ để hiển thị ngay khi mở ứng dụng. */
 @Entity(tableName = "cached_menu_items")
 data class CachedMenuItemEntity(
     @PrimaryKey val id: String,
@@ -19,7 +19,7 @@ data class CachedMenuItemEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long = System.currentTimeMillis()
 )
 
-/** Lesson 9: Lưu cache dòng giỏ hàng cục bộ tách biệt theo configHash. */
+/** Room @Entity lưu các dòng giỏ hàng cục bộ tách biệt theo configHash. */
 @Entity(tableName = "local_cart_lines")
 data class LocalCartLineEntity(
     @PrimaryKey val id: String,
@@ -33,7 +33,7 @@ data class LocalCartLineEntity(
     @ColumnInfo(name = "is_available") val isAvailable: Boolean
 )
 
-/** Lesson 9: Cache lịch sử đơn hàng phục vụ xem nhanh & WorkManager theo dõi nền. */
+/** Room @Entity lưu cache đơn hàng phục vụ tra cứu nhanh và tiến trình theo dõi nền. */
 @Entity(tableName = "cached_orders")
 data class CachedOrderEntity(
     @PrimaryKey val id: String,

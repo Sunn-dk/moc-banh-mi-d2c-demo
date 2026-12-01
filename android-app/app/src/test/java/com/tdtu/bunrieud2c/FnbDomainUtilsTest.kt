@@ -1,11 +1,16 @@
 package com.tdtu.bunrieud2c
 
+import com.tdtu.bunrieud2c.data.remote.MenuCategoryDto
+import com.tdtu.bunrieud2c.data.remote.MenuItemDto
 import com.tdtu.bunrieud2c.data.remote.VoucherDto
 import com.tdtu.bunrieud2c.domain.AppThemeMode
 import com.tdtu.bunrieud2c.domain.AuthValidator
+import com.tdtu.bunrieud2c.domain.BudgetMealPlanner
 import com.tdtu.bunrieud2c.domain.CartConfigSignature
+import com.tdtu.bunrieud2c.domain.DeliverySchedulePlanner
 import com.tdtu.bunrieud2c.domain.GeoDeliveryEstimator
 import com.tdtu.bunrieud2c.domain.OrderStatusUi
+import com.tdtu.bunrieud2c.domain.SignatureCurator
 import com.tdtu.bunrieud2c.domain.TasteNoteFormatter
 import com.tdtu.bunrieud2c.domain.calculateLocalVoucherDiscount
 import com.tdtu.bunrieud2c.domain.formatVnd
@@ -103,5 +108,52 @@ class FnbDomainUtilsTest {
         val (d1Fee, _) = GeoDeliveryEstimator.estimateFeeAndEta(d1Km)
         assertEquals(true, d1Km > tdtuKm)
         assertEquals(true, d1Fee > tdtuFee)
+    }
+
+    @Test
+    fun budgetPlanner_signatureCurator_andSchedulePlanner_workAccurately() {
+        val sampleCats = listOf(
+            MenuCategoryDto(
+                id = "c1",
+                name = "Bánh mì đặc trưng",
+                items = listOf(
+                    MenuItemDto("i1", "c1", "Bánh Mì Thịt Nguội Đặc Biệt", "", 35000, isAvailable = true),
+                    MenuItemDto("i2", "c1", "Bánh Mì Thịt Nướng Mật Ong", "", 36000, isAvailable = true),
+                    MenuItemDto("i3", "c1", "Bánh Mì Hết Hàng", "", 20000, isAvailable = false)
+                )
+            ),
+            MenuCategoryDto(
+                id = "c2",
+                name = "Thức uống",
+                items = listOf(
+                    MenuItemDto("d1", "c2", "Trà Tắc Mật Ong", "", 18000, isAvailable = true),
+                    MenuItemDto("d2", "c2", "Cà Phê Sữa Đá Phin", "", 25000, isAvailable = true)
+                )
+            ),
+            MenuCategoryDto(
+                id = "c3",
+                name = "Combo nhanh gọn",
+                items = listOf(
+                    MenuItemDto("cb1", "c3", "Combo Sáng Năng Lượng", "", 52000, isAvailable = true)
+                )
+            )
+        )
+
+        val sigs = SignatureCurator.pickSignatures(sampleCats)
+        assertEquals(4, sigs.size)
+        assertEquals("★ Signature Số 1", sigs.first().badge)
+
+        val suggestions = BudgetMealPlanner.suggest(60000, sampleCats)
+        assertEquals(true, suggestions.isNotEmpty())
+        assertEquals(true, suggestions.all { it.totalPrice <= 60000 })
+        // 35.000 + 25.000 = 60.000đ khít ngân sách 60k
+        assertEquals(60000, suggestions.first().totalPrice)
+
+        val days = DeliverySchedulePlanner.buildDaySlots(10, 15)
+        assertEquals(2, days.size)
+        assertEquals("Hôm nay • 11:00 - 11:30", days[0].slots.first())
+        assertEquals("Ngày mai • 06:30 - 07:00", days[1].slots.first())
+        assertEquals("Hôm nay • 18:45", DeliverySchedulePlanner.formatCustomTime("Hôm nay", "18:45"))
+        assertNull(DeliverySchedulePlanner.formatCustomTime("Hôm nay", "23:10"))
     }
 }

@@ -13,10 +13,7 @@ import androidx.core.content.ContextCompat
 import com.tdtu.bunrieud2c.ui.navigation.BunRieuAppRoot
 import com.tdtu.bunrieud2c.ui.state.MainViewModel
 
-/**
- * Single-Activity host (Lesson 7) kết hợp xin quyền Runtime Notification (Lesson 11)
- * và theo dõi vòng đời Activity (Lab 03).
- */
+/** Activity duy nhất của ứng dụng (Single-Activity Architecture), khởi tạo Compose UI và xin quyền thông báo runtime (Android 13+). */
 class MainActivity : ComponentActivity() {
     companion object {
         private const val TAG = "MainActivity"

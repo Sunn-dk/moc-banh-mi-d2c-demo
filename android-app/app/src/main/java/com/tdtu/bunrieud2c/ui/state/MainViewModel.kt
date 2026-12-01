@@ -20,9 +20,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Lesson 8: MVVM ViewModel + Unidirectional Data Flow (UDF).
- * Hỗ trợ Guest Browse (xem thực đơn & tùy biến giỏ ngay không cần đăng nhập),
- * đồng bộ giỏ hàng cục bộ lên server sau khi đăng nhập, và Real-time KDS / Tracking.
+ * ViewModel trung tâm theo kiến trúc MVVM & Unidirectional Data Flow (StateFlow):
+ * hỗ trợ Guest Browse, hợp nhất giỏ hàng cục bộ khi đăng nhập và đồng bộ Socket.IO thời gian thực.
  */
 data class AppUiState(
     val isLoading: Boolean = false,
@@ -38,6 +37,7 @@ data class AppUiState(
     val savedContacts: List<SavedContactDto> = emptyList(),
     val recipientOverride: RecipientOverride = RecipientOverride(),
     val fulfillmentMode: FulfillmentMode = FulfillmentMode.DELIVERY,
+    val scheduledTimeSlot: String? = null,
     val cart: CartResponseDto? = null,
     val guestCartLines: List<CartLineDto> = emptyList(),
     val checkoutPreview: CheckoutPreviewDto? = null,
@@ -123,7 +123,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var pendingActionAfterLogin: (() -> Unit)? = null
 
-    // Lesson 8: LiveData kết hợp Flow transformation cho badge số lượng giỏ hàng
+    // Chuyển đổi StateFlow sang LiveData để quan sát tổng số lượng giỏ hàng
     val cartBadgeLiveData: LiveData<Int> = _uiState
         .map { it.effectiveCartQty }
         .asLiveData()
@@ -161,6 +161,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setFulfillmentMode(mode: FulfillmentMode) {
         _uiState.update { it.copy(fulfillmentMode = mode, checkoutPreview = null) }
+    }
+
+    fun setScheduledTimeSlot(slot: String?) {
+        val clean = slot?.trim()?.takeIf { it.isNotEmpty() }
+        _uiState.update {
+            it.copy(
+                scheduledTimeSlot = clean,
+                snackbarMessage = if (clean != null) "Đã hẹn giờ: $clean" else "Đã chuyển về nhận bánh ngay"
+            )
+        }
     }
 
     fun selectAddress(addressId: String) {
@@ -407,7 +417,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ==================== CUSTOMER & GUEST CART ACTIONS ====================
+    // --- Xử lý Giỏ hàng & Luồng Khách hàng ---
 
     fun addToCart(menuItemId: String, optionIds: List<String>, note: String, quantity: Int = 1) {
         if (!_uiState.value.isLoggedIn) {
@@ -435,6 +445,49 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = "Không thêm được món: ${e.message}") }
+            }
+        }
+    }
+
+    fun addBudgetComboToCart(items: List<MenuItemDto>) {
+        if (items.isEmpty()) return
+        fun defaultOptionsFor(item: MenuItemDto): List<String> =
+            item.modifierGroups
+                .filter { it.selectionType == "SINGLE" && it.isRequired }
+                .mapNotNull { g -> g.options.firstOrNull { it.isAvailable }?.id }
+
+        if (!_uiState.value.isLoggedIn) {
+            items.forEach { item ->
+                addToGuestCart(item.id, defaultOptionsFor(item), "", 1)
+            }
+            _uiState.update { it.copy(snackbarMessage = "Đã thêm ${items.size} món gợi ý theo ngân sách vào giỏ!") }
+            return
+        }
+
+        val storeId = _uiState.value.store?.id ?: return
+        viewModelScope.launch {
+            try {
+                var latestCart = _uiState.value.cart
+                items.forEach { item ->
+                    latestCart = repo.addCartItem(
+                        AddCartItemRequest(
+                            storeId = storeId,
+                            menuItemId = item.id,
+                            selectedOptionIds = defaultOptionsFor(item),
+                            note = "",
+                            quantity = 1
+                        )
+                    )
+                }
+                _uiState.update {
+                    it.copy(
+                        cart = latestCart,
+                        checkoutPreview = null,
+                        snackbarMessage = "Đã thêm ${items.size} món gợi ý theo ngân sách vào giỏ!"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = "Không thêm được combo gợi ý: ${e.message}") }
             }
         }
     }
@@ -870,6 +923,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         dropoffLng = address.lng,
                         deliveryNote = combinedDeliveryNote,
                         customerNote = customerNote,
+                        scheduledAt = state.scheduledTimeSlot,
                         voucherCode = voucherCode?.takeIf { it.isNotBlank() },
                         paymentMethod = paymentMethod,
                         providerCode = "SIMULATOR"
@@ -879,7 +933,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         isLoading = false,
                         checkoutPreview = null,
-                        snackbarMessage = "Đã gửi đơn ${order.orderCode.shortTicketCode()} vào bếp!"
+                        scheduledTimeSlot = null,
+                        snackbarMessage = if (order.deliveryAddressSnapshot?.scheduledAt != null) {
+                            "Đã đặt lịch ${order.orderCode.shortTicketCode()} (${order.deliveryAddressSnapshot.scheduledAt})!"
+                        } else {
+                            "Đã gửi đơn ${order.orderCode.shortTicketCode()} vào bếp!"
+                        }
                     )
                 }
                 refreshSilent()
@@ -924,7 +983,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ==================== MERCHANT & KDS ACTIONS ====================
+    // --- Xử lý Bếp KDS & Luồng Chủ quán ---
 
     fun acceptOrder(orderId: String) {
         viewModelScope.launch {

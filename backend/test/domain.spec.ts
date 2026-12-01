@@ -218,7 +218,7 @@ describe('Order State Machine, Kitchen Notes, COD & SLA Risk', () => {
 
 describe('Geo Distance & 3PL Fee Estimation', () => {
   it('computes realistic District 7 road distance & motorbike fees', () => {
-    // Quán Cô Ba (Nguyễn Thị Thập Q7) -> TDTU (Nguyễn Hữu Thọ Q7)
+    // Mộc Bánh Mì (Nguyễn Thị Thập Q7) -> TDTU (Nguyễn Hữu Thọ Q7)
     const km = calculateRoadDistanceKm(10.7392, 106.7155, 10.732668, 106.699769);
     expect(km).toBeGreaterThanOrEqual(1.5);
     expect(km).toBeLessThanOrEqual(4.0);

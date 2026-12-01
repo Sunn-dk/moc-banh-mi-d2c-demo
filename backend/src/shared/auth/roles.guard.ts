@@ -9,6 +9,7 @@ import { UserRole } from '@prisma/client';
 import { ROLES_KEY } from './roles.decorator';
 import { AuthUserPayload } from './jwt-auth.guard';
 
+/** Guard phân quyền theo vai trò (RBAC) dựa trên metadata từ decorator @Roles(). */
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}

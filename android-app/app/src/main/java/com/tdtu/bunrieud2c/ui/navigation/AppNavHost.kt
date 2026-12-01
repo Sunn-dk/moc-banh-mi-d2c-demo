@@ -42,9 +42,8 @@ import com.tdtu.bunrieud2c.ui.state.MainViewModel
 import com.tdtu.bunrieud2c.ui.theme.*
 
 /**
- * Lesson 7: Single-Activity Navigation (NavHost + NavController + Scaffold TopBar/BottomBar).
- * - Guest Browse mặc định mở ngay Thực đơn Mộc Bánh Mì (2 tab Khách: Thực đơn | Đơn của tôi).
- * - Chủ quán (MERCHANT) tự chuyển sang giao diện Dark Slate KDS chuyên dụng + công tắc Mở/Bận trên TopBar.
+ * Điều hướng Single-Activity (NavHost): tách biệt luồng Khách hàng (Thực đơn, Đơn của tôi, Vị trí & SĐT)
+ * và luồng Chủ quán KDS (Bếp & Giao, Thực đơn, Vận hành) kèm Guest Browse mặc định.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -350,6 +349,7 @@ fun BunRieuAppRoot(viewModel: MainViewModel) {
                             categories = state.menuCategories,
                             vouchers = state.vouchers,
                             fulfillmentMode = state.fulfillmentMode,
+                            scheduledTimeSlot = state.scheduledTimeSlot,
                             addresses = state.effectiveAddresses,
                             activeAddress = state.activeAddress,
                             savedContacts = state.savedContacts,
@@ -363,12 +363,14 @@ fun BunRieuAppRoot(viewModel: MainViewModel) {
                             averageRating = state.storeReviews?.averageRating ?: 5.0,
                             totalReviews = state.storeReviews?.totalReviews ?: 0,
                             onSelectFulfillment = viewModel::setFulfillmentMode,
+                            onSelectScheduledSlot = viewModel::setScheduledTimeSlot,
                             onSelectAddress = viewModel::selectAddress,
                             onSetDefaultAddress = viewModel::setDefaultAddress,
                             onSaveAddress = viewModel::saveAddress,
                             onUpdateRecipientOverride = viewModel::setRecipientOverride,
                             onSaveContact = viewModel::saveContact,
                             onAddToCart = viewModel::addToCart,
+                            onAddBudgetCombo = viewModel::addBudgetComboToCart,
                             onOpenCheckout = { navController.navigate("customer_checkout") { launchSingleTop = true } },
                             onOpenActiveOrder = { navController.navigate("customer_orders") { launchSingleTop = true } },
                             onRefresh = { viewModel.refreshSilent("Đã cập nhật thực đơn mới nhất") }
@@ -382,6 +384,7 @@ fun BunRieuAppRoot(viewModel: MainViewModel) {
                             storeLat = state.store?.lat ?: 10.7392,
                             storeLng = state.store?.lng ?: 106.7148,
                             fulfillmentMode = state.fulfillmentMode,
+                            scheduledTimeSlot = state.scheduledTimeSlot,
                             cartLines = state.effectiveCartLines,
                             cartSubtotal = state.effectiveCartSubtotal,
                             addresses = state.effectiveAddresses,
@@ -394,6 +397,7 @@ fun BunRieuAppRoot(viewModel: MainViewModel) {
                             preview = state.checkoutPreview,
                             isLoading = state.isLoading,
                             onSelectFulfillment = viewModel::setFulfillmentMode,
+                            onSelectScheduledSlot = viewModel::setScheduledTimeSlot,
                             onSelectAddress = viewModel::selectAddress,
                             onSetDefaultAddress = viewModel::setDefaultAddress,
                             onSaveAddress = viewModel::saveAddress,

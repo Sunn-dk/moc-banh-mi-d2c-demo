@@ -5,7 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-/** Lesson 9: RoomDatabase Singleton với @Volatile + synchronized(this). */
+/** Khởi tạo Room Database theo mẫu Singleton thread-safe (@Volatile + synchronized). */
 @Database(
     entities = [
         CachedMenuItemEntity::class,

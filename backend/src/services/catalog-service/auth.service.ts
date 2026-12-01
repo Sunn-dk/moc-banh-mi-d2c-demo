@@ -10,6 +10,7 @@ import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 
+/** Dịch vụ xác thực tài khoản, cấp JWT, quản lý số dư ví nội bộ và sổ địa chỉ giao hàng. */
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -112,7 +113,7 @@ export class AuthService {
     };
   }
 
-  /** Internal wallet adjustment for Order Service (prepaid debit / auto-refund credit). */
+  /** Điều chỉnh số dư ví nội bộ khi thanh toán trước hoặc hoàn tiền tự động khi đơn bị từ chối. */
   async adjustWallet(userId: string, delta: number) {
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({ where: { id: userId } });
