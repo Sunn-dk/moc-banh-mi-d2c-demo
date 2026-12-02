@@ -25,7 +25,7 @@ Hệ thống gồm **4 NestJS Microservices** + **Android Native App (Kotlin + J
 │   │   └── delivery-service/               # Port 3003: 3PL Adapter (AhaMove/Lalamove/Simulator), Webhooks
 │   └── test/                               # Vitest unit & integration tests
 ├── android-app/                            # Android Native App (Kotlin + Jetpack Compose Material 3)
-│   └── app/src/main/java/com/tdtu/bunrieud2c/
+│   └── app/src/main/java/com/tdtu/fnbd2c/
 │       ├── domain/                         # CartConfigSignature, GeoDeliveryEstimator, AuthValidator
 │       ├── data/local/                     # Room Database + SessionManager (Guest locations & contacts)
 │       ├── data/remote/                    # Retrofit 2 + Moshi (KSP) + OkHttp + Socket.IO Client

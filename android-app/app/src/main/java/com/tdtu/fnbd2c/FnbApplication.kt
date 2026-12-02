@@ -1,0 +1,56 @@
+package com.tdtu.fnbd2c
+
+import android.app.Application
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import com.tdtu.fnbd2c.data.local.AppDatabase
+import com.tdtu.fnbd2c.data.local.SessionManager
+import com.tdtu.fnbd2c.data.remote.RealtimeSocketManager
+import com.tdtu.fnbd2c.data.repository.FnbRepository
+import com.tdtu.fnbd2c.notification.AppNotificationHelper
+import com.tdtu.fnbd2c.worker.MenuSyncWorker
+import java.util.concurrent.TimeUnit
+
+/** Lớp Application khởi tạo các thành phần dùng chung toàn cục: Notification Channel, Room Database, Repository và tiến trình đồng bộ nền WorkManager. */
+class FnbApplication : Application() {
+    lateinit var database: AppDatabase
+        private set
+    lateinit var sessionManager: SessionManager
+        private set
+    lateinit var repository: FnbRepository
+        private set
+    lateinit var socketManager: RealtimeSocketManager
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        AppNotificationHelper.createChannels(this)
+        database = AppDatabase.getInstance(this)
+        sessionManager = SessionManager(this)
+        repository = FnbRepository(database.fnbDao(), sessionManager)
+        socketManager = RealtimeSocketManager(this)
+        scheduleBackgroundMenuSync()
+    }
+
+    private fun scheduleBackgroundMenuSync() {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        val syncRequest = PeriodicWorkRequestBuilder<MenuSyncWorker>(
+            1, TimeUnit.HOURS,
+            15, TimeUnit.MINUTES
+        )
+            .setConstraints(constraints)
+            .build()
+
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            MenuSyncWorker.UNIQUE_WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            syncRequest
+        )
+    }
+}

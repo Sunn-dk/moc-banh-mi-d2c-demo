@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.tdtu.bunrieud2c"
+    namespace = "com.tdtu.fnbd2c"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.tdtu.bunrieud2c"
+        applicationId = "com.tdtu.fnbd2c"
         minSdk = 26
         targetSdk = 34
         versionCode = 5

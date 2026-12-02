@@ -68,7 +68,7 @@ export class AhaMoveDeliveryAdapter implements IDeliveryProvider {
           lat: input.pickupLat,
           lng: input.pickupLng,
           address: input.pickupAddress,
-          name: 'Quán Bún Riêu Cô Ba',
+          name: 'Mộc Bánh Mì',
           mobile: input.pickupPhone,
         },
         {
